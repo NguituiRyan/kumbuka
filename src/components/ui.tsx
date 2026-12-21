@@ -104,7 +104,7 @@ export function SectionTitle({ kicker, title, children }: { kicker?: string; tit
 
 export function StandInBanner() {
   return (
-    <div className="border-b border-warning/40 bg-warning/10 px-4 py-2 text-center text-sm text-warning">
+    <div className="border-b border-warning/40 bg-warning/10 print:hidden px-4 py-2 text-center text-sm text-warning">
       ⚠ Wiring test: these numbers come from rule stand-ins, not Claude or Meko. They are not results and are never published.
     </div>
   );

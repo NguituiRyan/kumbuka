@@ -13,7 +13,7 @@ const MEKO_USE: [string, string, string][] = [
   [
     "Memory",
     "Sentinels write what they notice (a SIM swap out of town, a care call that failed verification) to shared memory, so the other channels see it.",
-    "memory_add, memory_search",
+    "memory_add, context_search",
   ],
   [
     "Learning",

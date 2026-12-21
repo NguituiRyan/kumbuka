@@ -9,7 +9,7 @@ const NAV = [
 
 export function Header() {
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-ink/90 backdrop-blur">
+    <header className="sticky top-0 z-20 print:hidden border-b border-line bg-ink/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 sm:gap-4 sm:px-6">
         <Link href="/" className="flex shrink-0 items-center gap-2 font-semibold tracking-tight text-text">
           <Mark />
@@ -46,7 +46,7 @@ function Mark() {
 
 export function Footer() {
   return (
-    <footer className="mt-20 border-t border-line">
+    <footer className="mt-20 border-t border-line print:hidden">
       <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-faint sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <p>
           Kumbuka: fraud agents that remember the attacker. An entry to ContextCon (YugabyteDB), built on Meko. All

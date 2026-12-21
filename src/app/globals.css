@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+/* "wide": desktop widths, and always when printing (the deck PDF). */
+@custom-variant wide {
+  @media print {
+    @slot;
+  }
+  @media (width >= 48rem) {
+    @slot;
+  }
+}
+
 /* Kumbuka: one dark theme. Channel colours are the validated categorical slots 1-4 (dark steps);
    outcome colours are status colours and always travel with a glyph and a label. */
 @theme inline {
@@ -43,4 +53,27 @@ body {
 .prose-k h3 {
   margin-top: 1.4em;
   font-weight: 600;
+}
+
+/* The deck prints one 16:9 slide per page (npm run deck:pdf). */
+@media print {
+  @page {
+    size: 1280px 720px;
+    margin: 0;
+  }
+  html,
+  body {
+    background: var(--color-ink);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .slide {
+    width: 1280px !important;
+    height: 720px !important;
+    max-width: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+    break-after: page;
+  }
 }

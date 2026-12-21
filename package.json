@@ -10,7 +10,8 @@
     "data": "tsx scripts/generate-data.mts",
     "setup:meko": "tsx scripts/setup-meko.mts",
     "run:shared": "tsx scripts/run.mts --mode shared",
-    "run:isolated": "tsx scripts/run.mts --mode isolated"
+    "run:isolated": "tsx scripts/run.mts --mode isolated",
+    "deck:pdf": "tsx scripts/export-deck.mts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.126",
