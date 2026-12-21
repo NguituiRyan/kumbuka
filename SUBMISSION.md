@@ -5,8 +5,8 @@ edit after publishing until the deadline (Sun 17 Jan 2027, 20:30 Nairobi).
 
 The results below come from the real runs published in `public/runs/` (`shared-20261221T1827.json` and
 `isolated-20261221T1827.json`, plus two repeats of each in `public/runs/repeats/`; Claude Haiku 5.5 against open-source
-Meko, 21 Dec 2026) and match the results page. The one remaining **FILL** marker is the YouTube link, which only Ryan
-can supply.
+Meko, 21 Dec 2026) and match the results page. The one remaining **FILL** marker is the YouTube link: the coordinator
+uploads the final video below (Public) and pastes the link in.
 
 ---
 
@@ -107,12 +107,18 @@ Next.js 16, TypeScript, Tailwind CSS 4, Vercel, HyperFrames with Kokoro TTS (vid
 
 ## Video URL (under 5 minutes)
 
-FILL: YouTube link (public helps People's Choice; unlisted also works for judging). File:
-`video/demo/renders/kumbuka-demo.mp4`. Script: `video/SCRIPT.md`. Narration: local Kokoro voice `af_heart`.
+FILL: YouTube link, uploaded as Public by the coordinator. Final file (v2, ready to upload):
+`video/demo/renders/kumbuka-demo.mp4` in the project folder (2:59, 1920x1080, 30 fps, H.264 + AAC; kept out of the
+repo). Script: `video/SCRIPT.md`. Narration: local Kokoro voice `af_heart`.
+
+Suggested YouTube title: "Kumbuka: fraud agents that remember the attacker (ContextCon, Challenge 3)". Description:
+"Four AI fraud agents share one memory in Meko to catch SIM-swap takeovers of mobile-money wallets. Live demo:
+https://kumbuka.rytrix.co.ke · Code: https://github.com/NguituiRyan/kumbuka · Synthetic data. Built by Rytrix, Nairobi."
 
 ## Presentation
 
-Upload `deck/kumbuka-deck.pdf` (11 slides), exported from the live `/deck` page after the real runs:
+Upload `deck/kumbuka-deck.pdf` from the project folder (11 slides, kept out of the repo), exported from the live `/deck`
+page on 21 Dec 2026:
 `npm run deck:pdf -- <site>/deck`.
 
 ## Demo link
