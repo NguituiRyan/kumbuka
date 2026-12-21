@@ -1,0 +1,1 @@
+Working alone, each agent saw one harmless step. The SIM agent let the swap through. The money agent allowed a thirty-one thousand shilling bank transfer, because nothing in its own channel looked wrong. By the time it acted, the money was gone.

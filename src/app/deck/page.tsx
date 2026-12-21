@@ -20,12 +20,16 @@ export default function Deck() {
   const attacks = cases.filter((c) => c.kind === "attack");
   const atRisk = attacks.reduce((n, c) => n + (c.lossAmount ?? 0), 0);
 
-  // The memory story: the first attack the shared run stopped by recalling an earlier case.
-  const story = shared
+  // The memory story: an attack the shared run stopped by recalling an earlier case. Prefer the one the isolated agents
+  // lost the most money on (where memory made the difference); else the first one stopped by recall.
+  const recalledStops = shared
     ? attacks
-        .map((c) => ({ c, v: caseRunView(c, shared) }))
-        .find(({ v }) => v.score?.stoppedBeforeLoss && v.recalled.length > 0)
-    : undefined;
+        .map((c) => ({ c, v: caseRunView(c, shared), alone: isolated?.score?.cases.find((s) => s.caseId === c.id) }))
+        .filter(({ v }) => v.score?.stoppedBeforeLoss && v.recalled.length > 0)
+    : [];
+  const story =
+    [...recalledStops].filter((x) => (x.alone?.kesLost ?? 0) > 0).sort((a, b) => (b.alone?.kesLost ?? 0) - (a.alone?.kesLost ?? 0))[0] ??
+    recalledStops[0];
   const recalledFrom = story ? cases.find((c) => c.subscriber === story.v.recalled[0].learning.subscriber) : undefined;
   const recalls = shared ? shared.decisions.filter((d) => recalledLearnings(shared, d).length > 0).length : 0;
 
@@ -138,7 +142,9 @@ export default function Deck() {
                   <ul className="mt-4 space-y-1.5 text-sm text-muted">
                     <li>{kes(r.score.kesProtected)} protected · {kes(r.score.kesLost)} lost</li>
                     <li>{r.score.avgStepsEarly != null ? `${r.score.avgStepsEarly.toFixed(1)} steps ahead of the first loss on average` : "no attack stopped early"}</li>
-                    <li>{r.score.genuineWalletsBlocked} genuine customers blocked</li>
+                    <li>
+                      {r.score.genuineWalletsBlocked} genuine {r.score.genuineWalletsBlocked === 1 ? "customer" : "customers"} blocked
+                    </li>
                     <li>
                       ${r.llm.costUsd.toFixed(r.llm.costUsd < 0.1 ? 3 : 2)} of model calls for the whole run
                       {i === 0 ? ` · ${recalls} decisions recalled an earlier case` : ""}
@@ -175,6 +181,13 @@ export default function Deck() {
                 <p className="text-sm text-muted">
                   acted at step {story.v.score?.firstAction?.stepIndex}, {story.v.score?.stepsEarly} steps before the first loss
                 </p>
+                {story.alone && !story.alone.stoppedBeforeLoss ? (
+                  <p className="mt-2 text-sm text-muted">
+                    Agents working alone:{" "}
+                    <span className="text-text">{kes(story.alone.kesLost)} lost</span>
+                    {story.alone.firstAction ? `, first action at step ${story.alone.firstAction.stepIndex}` : ", no action"}
+                  </p>
+                ) : null}
               </div>
             </div>
           </div>

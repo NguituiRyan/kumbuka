@@ -21,3 +21,10 @@ next-env.d.ts
 runs-dev/
 .claude/
 /deck/
+# video: generated from the dashboard and the narration (see README "Demo video")
+video/screens/
+video/demo/assets/
+video/demo/renders/
+video/demo/.hyperframes/
+video/demo/.thumbnails/
+video/demo/.waveform-cache/

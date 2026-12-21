@@ -145,11 +145,14 @@ export default async function CasePage({ params }: PageProps<"/cases/[id]">) {
       {iv && (
         <section>
           <h2 className="mb-1 text-xl font-semibold">Decisions · isolated agents</h2>
-          <p className="mb-3 text-sm text-muted">Each sentinel decides alone from its own channel, with the playbooks pasted into its prompt.</p>
-          {iv.decisions.filter((d) => d.decision !== "ALLOW").length ? (
+          <p className="mb-3 text-sm text-muted">
+            Each sentinel decides alone from its own channel, with the playbooks pasted into its prompt. Shown: every step-up or
+            block on this wallet, and any step of this {c.kind === "attack" ? "attack" : "case"} a sentinel looked at and allowed.
+          </p>
+          {iv.decisions.filter((d) => d.decision !== "ALLOW" || c.eventIds.includes(d.eventId)).length ? (
             <div className="space-y-2">
               {iv.decisions
-                .filter((d) => d.decision !== "ALLOW")
+                .filter((d) => d.decision !== "ALLOW" || c.eventIds.includes(d.eventId))
                 .map((d) => (
                   <DecisionTrace key={d.id} d={d} />
                 ))}

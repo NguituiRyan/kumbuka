@@ -1,5 +1,5 @@
 /**
- * Loads `.env`, then an optional profile file over it (`--env <file>`), e.g. `.env.meko-local` for the
+ * Loads `.env`, then `.env.local` (Next.js's convention, where the model key lives), then an optional profile file over it (`--env <file>`), e.g. `.env.meko-local` for the
  * open-source Meko running on this machine. Both are git-ignored. Values in the profile win.
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -14,6 +14,7 @@ export function envFileArg(argv = process.argv): string | undefined {
 
 export function loadEnv(profile = envFileArg()) {
   if (existsSync(".env")) process.loadEnvFile(".env");
+  if (existsSync(".env.local")) Object.assign(process.env, parseEnv(readFileSync(".env.local", "utf8")));
   if (!profile) return;
   if (!existsSync(profile)) throw new Error(`env file not found: ${profile}`);
   Object.assign(process.env, parseEnv(readFileSync(profile, "utf8")));

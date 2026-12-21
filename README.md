@@ -18,12 +18,19 @@ ledger, a scorer that compares shared memory against agents working alone, and a
 1. **Results page** (`/`): the shared-memory run against the isolated agents on the same 1,874 events. The attack strips
    show, for each of the ten attacks, the step where Kumbuka acted (▼) and whether the attacker's payments were stopped
    (✓) or went through (✕).
-2. **A case page**, for example `/cases/A2`: every step of the attack, both runs side by side, and the full decision trace.
+2. **A case page**, for example `/cases/A6`, the attack where memory made the difference: every step of the attack, both
+   runs side by side, and the full decision trace.
    The trace shows the SQL facts from the ledger, the Meko searches with their hits, the evidence the case agent cited,
    its plan, and the incident report it saved to Meko. *What Kumbuka remembered* shows the earlier case it recalled.
 3. **Memory** (`/memory`): the lessons the learning agent promoted to Meko's Collective Memory, the attacker
    infrastructure it wrote back to Postgres, Meko's Context Gaps report, and every Meko call with its latency.
 4. **Method** (`/method`): how the test works, which part of Meko does what, and the limits.
+
+**The published runs** (`public/runs/`, Claude Haiku 5.5 against open-source Meko 1.20261215.0, 21 Dec 2026): with shared
+memory, Kumbuka stopped all 10 attacks before any money moved (KES 304,450 protected) and blocked no genuine customer,
+though it asked two to verify themselves. The same agents working alone stopped 9, lost KES 31,000 on A6 and blocked
+one genuine customer. Both acted 3.6 to 3.7 steps ahead of the first loss on average. Synthetic data, a simulated analyst
+and ten attacks: a demonstration, not a powered evaluation.
 
 ### Run the dashboard locally (no keys)
 
@@ -105,12 +112,24 @@ instead of `selflearning_shortfalls`, and Kumbuka reads whichever one is there.
    npm run run:shared          # Kumbuka: shared memory, case agent, learning loop
    ```
    Each writes `public/runs/<id>.json` and prints the score per case. The dashboard picks the newest run of each mode.
-   A shared run makes about 170 Meko calls. In a wiring run against open-source Meko these were 87 memory writes,
-   22 searches, 22 conversation turns, 14 conversations, 11 promotions and 11 artifacts. With Claude deciding, the counts
-   move with its decisions. Memory writes take about 10 seconds each on Meko Cloud, so expect a run to take a while.
-   Model cost is about USD 0.10 per run.
+   The published shared run made 222 Meko calls (89 memory writes, 44 searches, 34 conversation turns,
+   17 conversations, 12 promotions, 22 artifacts, 2 datapack checks and 2 Context Gaps reads) and 116 model calls, cost
+   USD 0.06 and took about 9 minutes against open-source Meko. The isolated run made 79 model calls (USD 0.05, about
+   5 minutes). The counts move with Claude's decisions. Memory writes take about 10 seconds each on Meko Cloud, so
+   expect a Cloud run to take longer.
 4. **Regenerate the data (optional):** `npm run data` rebuilds `data/dataset.json` and `data/answer-key.json` from seed
    20261221. Same seed, same events.
+
+### Demo video
+
+`video/SCRIPT.md` is the narration (local Kokoro TTS, voice `af_heart`); `video/demo` is the HyperFrames project that
+turns real dashboard screenshots and the narration into the film:
+
+```bash
+npm run build && npm start                                       # the dashboard, on :3000
+npx tsx scripts/capture-screens.mts http://localhost:3000        # full-page screenshots + section anchors → video/screens
+cd video/demo && node build.mjs && npx hyperframes render -o renders/kumbuka-demo.mp4
+```
 
 ### Deploy
 
