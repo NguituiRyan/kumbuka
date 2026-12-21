@@ -31,3 +31,5 @@ video/demo/.waveform-cache/
 
 # internal planning notes (kept local, not published)
 notes/
+
+.vercel

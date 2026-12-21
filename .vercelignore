@@ -1,0 +1,7 @@
+# Not needed to build the site; keep secrets, private notes and video sources out of the upload
+.env*
+!.env.example
+notes/
+video/
+runs-dev/
+deck/*.pdf

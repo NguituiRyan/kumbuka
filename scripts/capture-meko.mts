@@ -113,7 +113,7 @@ const SHOTS: Shot[] = [
   {
     name: "gaps",
     path: `/datapacks/${signals}/gaps`,
-    title: "Context Gaps, taught",
+    title: (shared.gapsTaught?.items ?? []).some((t) => t.state === "taught") ? "Context Gaps, taught" : "Context Gaps, reviewed",
     caption: gapsCaption(),
     prepare: clickText("All"),
   },

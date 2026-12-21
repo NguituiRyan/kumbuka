@@ -250,7 +250,7 @@ function Stat({ value, label }: { value: number; label: string }) {
   );
 }
 
-/** After the run the analyst answered each open gap (Meko's Context Gaps → Teach), then asked the same question again. */
+/** After the run the analyst asks each gap again; any still open about a confirmed wallet is taught (Context Gaps → Teach). */
 function Taught({ items }: { items: TaughtGap[] }) {
   const f = (n?: number) => (typeof n === "number" ? n.toFixed(2) : "–");
   return (

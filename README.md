@@ -2,6 +2,8 @@
 
 An entry to **ContextCon: Remember Everything** (YugabyteDB, on HackerEarth), Challenge 3: *Remember the attacker*.
 
+**Live demo: [kumbuka.rytrix.co.ke](https://kumbuka.rytrix.co.ke)** · deck: [/deck](https://kumbuka.rytrix.co.ke/deck)
+
 A SIM-swap takeover of a mobile-money wallet crosses four channels in under an hour: a SIM swap at a dealer shop, a PIN
 reset through customer care, a login from a new phone, then the money goes. Each channel's fraud check sees one
 harmless-looking step. **Kumbuka** (Swahili for "remember") gives four fraud agents one shared memory in
@@ -24,11 +26,11 @@ ledger, a scorer that compares shared memory against agents working alone, and a
    The trace shows the SQL facts from the ledger, the Meko searches with their hits, the evidence the case agent cited,
    its plan, and the incident report it saved to Meko. *What Kumbuka remembered* shows the earlier case it recalled.
 3. **Memory** (`/memory`): the lessons the learning agent promoted to Meko's Collective Memory, the attacker
-   infrastructure it wrote back to Postgres, Meko's Context Gaps report with the answers the analyst taught back (and the
-   search score before and after), and every Meko call with its latency.
+   infrastructure it wrote back to Postgres, Meko's Context Gaps report and the analyst's review of it (each gap asked
+   again, with the search score before and after), and every Meko call with its latency.
 4. **Method** (`/method`): how the test works, which part of Meko does what, the limits, and **Inside Meko**: screenshots
    of Meko's own web UI after the published run (the datapacks, a decision trace, Collective Memory, the incident reports,
-   the Context Gaps taught), so nothing rests on Kumbuka's dashboard alone.
+   the Context Gaps after the analyst's review), so nothing rests on Kumbuka's dashboard alone.
 5. **Every run** (`/`, under the results): the test was run three times per mode with the same code, data and model. The
    published pair was fixed as run 1 before any result was seen.
 
@@ -211,7 +213,7 @@ alone from its own channel, with the playbooks pasted into its prompt, no shared
 |------|------------|-----------|
 | Conversations | each case is a conversation; each decision a turn | `conversation_create`, `conversation_add_message` |
 | Memory | sentinels share signals; the case agent recalls them | `memory_add`, `context_search` |
-| Learning | confirmed patterns promoted; Context Gaps read back and taught | `memory_promote`, `selflearning_shortfalls` (open-source Meko: REST `/datapacks/:id/questions` and `/questions/teach`) |
+| Learning | confirmed patterns promoted; Context Gaps read back and reviewed (Teach for any still open) | `memory_promote`, `selflearning_shortfalls` (open-source Meko: REST `/datapacks/:id/questions` and `/questions/teach`) |
 | Knowledge | four fraud playbooks in the patterns knowledge base | `knowledgebase_upload_document`, `context_search` |
 | Artifacts | incident report per step-up or block | `artifact_put` |
 | Decision tracing | reasoning, plan, evidence, shown by Meko as a decision trace; token cost per call | `conversation_add_message`, `track_token_usage` (Cloud) |

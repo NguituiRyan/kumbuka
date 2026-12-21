@@ -5,7 +5,8 @@ edit after publishing until the deadline (Sun 17 Jan 2027, 20:30 Nairobi).
 
 The results below come from the real runs published in `public/runs/` (`shared-20261221T1827.json` and
 `isolated-20261221T1827.json`, plus two repeats of each in `public/runs/repeats/`; Claude Haiku 5.5 against open-source
-Meko, 21 Dec 2026) and match the results page. The remaining **FILL** markers are links that only Ryan can supply.
+Meko, 21 Dec 2026) and match the results page. The one remaining **FILL** marker is the YouTube link, which only Ryan
+can supply.
 
 ---
 
@@ -116,12 +117,13 @@ Upload `deck/kumbuka-deck.pdf` (11 slides), exported from the live `/deck` page 
 
 ## Demo link
 
-FILL: the deployed dashboard URL (planned `https://kumbuka.rytrix.co.ke`, or the `*.vercel.app` URL).
+https://kumbuka.rytrix.co.ke (live on Vercel; the same deployment also answers at https://kumbuka-kappa.vercel.app).
+The deck is at https://kumbuka.rytrix.co.ke/deck.
 
 ## Repository URL
 
-`https://github.com/NguituiRyan/kumbuka` (going public is approved; the repo is not created yet). **CHECK** before
-submitting: rerun the secret and commit-metadata scan, push, then open the link in a private window.
+https://github.com/NguituiRyan/kumbuka (public; checked logged out on 21 Dec 2026 after a secret, Gmail-address and
+commit-metadata scan of every file and every commit). Re-run the scan before any later push.
 
 ## Documentation (optional)
 

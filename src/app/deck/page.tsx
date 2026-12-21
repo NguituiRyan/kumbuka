@@ -125,7 +125,7 @@ export default function Deck() {
           {[
             ["Conversations", "each case is a conversation; each decision a turn"],
             ["Memory", "sentinels share signals in kumbuka-signals"],
-            ["Learning", "confirmed patterns promoted to Collective Memory; Context Gaps taught back by the analyst"],
+            ["Learning", "confirmed patterns promoted to Collective Memory; Context Gaps reviewed by the analyst after each run"],
             ["Knowledge", "fraud playbooks in the patterns knowledge base"],
             ["Artifacts", "an incident report for every step-up or block"],
             ["Decision tracing", "each decision a trace in Meko: search, memories seen, action, reasoning"],
@@ -264,7 +264,7 @@ export default function Deck() {
         ) : (
           <p className="max-w-4xl text-xl text-muted">
             Every case is a Meko conversation with a decision trace; lessons sit in Collective Memory; incident reports are artifacts;
-            Context Gaps are taught back after each run.
+            the analyst reviews Meko&apos;s Context Gaps after each run.
           </p>
         )}
       </Slide>
