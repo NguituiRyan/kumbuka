@@ -1,1 +1,1 @@
-Meko also reports where memory fell short. Two of its forty-four searches found only weak matches, both on the very first attack, when there was nothing yet to remember.
+Meko also shows where memory fell short: two weak searches, both on the very first attack, when there was nothing yet to remember.

@@ -1,1 +1,1 @@
-Working alone, each agent saw one harmless step. The SIM agent let the swap through. The money agent allowed a thirty-one thousand shilling bank transfer, because nothing in its own channel looked wrong. By the time it acted, the money was gone.
+Working alone, the SIM agent sees a risky swap that matches the playbook, and holds money-out until he verifies in person. That is the right call, but the agent has no idea who it is dealing with.

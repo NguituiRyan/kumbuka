@@ -1,4 +1,7 @@
+import fs from "node:fs";
+import path from "node:path";
 import type { Metadata } from "next";
+import Image from "next/image";
 import { Panel, SectionTitle, TextLink } from "@/components/ui";
 import { answerKey, dataset } from "@/lib/runs";
 
@@ -17,8 +20,8 @@ const MEKO_USE: [string, string, string][] = [
   ],
   [
     "Learning",
-    "After review, the learning agent writes the confirmed pattern and promotes it to Collective Memory, where every agent recalls it. Meko's own self-learning report shows where retrieval came back thin.",
-    "memory_promote, selflearning_shortfalls",
+    "After review, the learning agent writes the confirmed pattern and promotes it to Collective Memory, where every agent recalls it. Meko's Context Gaps lists the searches that came back thin. After the run the analyst asks each one again and teaches Meko the answer to any still open about a wallet it has confirmed.",
+    "memory_promote, Context Gaps (selflearning_shortfalls on Cloud; /questions and /questions/teach on open-source Meko)",
   ],
   [
     "Knowledge",
@@ -32,8 +35,8 @@ const MEKO_USE: [string, string, string][] = [
   ],
   [
     "Decision tracing",
-    "The decision, its risk score, the evidence it cited and the plan are logged to the conversation, and the token cost of every model call is tracked.",
-    "conversation_add_message (reasoning, plan), track_token_usage",
+    "The decision, its risk score, the evidence it cited and the plan are logged to the conversation, where Meko shows them as a decision trace with the search behind them. The token cost of every model call is kept in the run file (and in Meko on Cloud).",
+    "conversation_add_message (reasoning, plan), track_token_usage (Cloud)",
   ],
   [
     "Postgres in the context",
@@ -111,6 +114,8 @@ export default function MethodPage() {
         </div>
       </section>
 
+      <InsideMeko />
+
       <section className="grid gap-6 md:grid-cols-2">
         <div>
           <h2 className="mb-3 text-xl font-semibold">The loop, one event at a time</h2>
@@ -150,6 +155,17 @@ export default function MethodPage() {
         <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted">
           <li>The data is synthetic. The attack shapes follow public descriptions of SIM-swap fraud, but no real operator data was used.</li>
           <li>The analyst is simulated from the answer key. In production a person confirms the case; the loop after that is the same.</li>
+          <li>
+            On this test the playbooks alone are enough: the agents working alone also stopped all ten attacks in every run.
+            Shared memory&apos;s gain is in how they act on a returning crew (blocked outright, citing the earlier case), not in
+            attacks stopped.
+          </li>
+          <li>
+            Shared memory troubled more genuine customers: across three runs it blocked 2 and asked 4 to verify, where the
+            agents alone blocked 3 and asked none. Shared memory flagged B1, who really had lost his phone, in every run; the
+            agents alone never did. Both flagged one ordinary wallet (SUB-091) in every run: alone they blocked it, with shared
+            memory they asked it to verify.
+          </li>
           <li>Ten attacks is a demonstration, not a statistically powered evaluation. Model output varies from run to run.</li>
           <li>A real deployment needs live feeds from the operator&apos;s SIM, device, care and payment systems, and the right to act on them.</li>
         </ul>
@@ -174,5 +190,51 @@ npm run dev
         </p>
       </section>
     </div>
+  );
+}
+
+interface MekoShots {
+  run: string;
+  story: { decision: string; subscriber: string };
+  shots: { name: string; title: string; caption: string; width: number; height: number }[];
+}
+
+/** Screenshots of Meko's own web UI after the published shared run (scripts/capture-meko.mts). */
+function InsideMeko() {
+  const file = path.join(process.cwd(), "public", "meko", "shots.json");
+  if (!fs.existsSync(file)) return null;
+  const m = JSON.parse(fs.readFileSync(file, "utf8")) as MekoShots;
+  return (
+    <section>
+      <h2 className="mb-1 text-xl font-semibold">Inside Meko: the run as Meko recorded it</h2>
+      <p className="mb-4 text-sm text-muted">
+        Screenshots of Meko&apos;s own web UI after the published shared run ({m.run}), taken from the open-source Meko it ran
+        on. Nothing here comes from Kumbuka&apos;s dashboard. Select an image to open it full size.
+      </p>
+      <div className="grid gap-4 md:grid-cols-2">
+        {m.shots.map((s, i) => (
+          <figure key={s.name} className={`overflow-hidden rounded-xl border border-line bg-panel ${i === 0 ? "md:col-span-2" : ""}`}>
+            <a
+              href={`/meko/${s.name}.png`}
+              target="_blank"
+              rel="noopener"
+              className={`block overflow-hidden ${i === 0 ? "max-h-[34rem]" : "max-h-[22rem]"}`}
+            >
+              <Image
+                src={`/meko/${s.name}.png`}
+                alt={`Meko web UI: ${s.title}`}
+                width={s.width}
+                height={s.height}
+                sizes={i === 0 ? "(min-width: 768px) 70rem, 100vw" : "(min-width: 768px) 35rem, 100vw"}
+                className="h-auto w-full"
+              />
+            </a>
+            <figcaption className="border-t border-line p-3 text-sm">
+              <span className="font-medium text-text">{s.title}.</span> <span className="text-muted">{s.caption}</span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
   );
 }

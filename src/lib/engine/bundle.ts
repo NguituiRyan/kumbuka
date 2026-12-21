@@ -137,5 +137,31 @@ export interface RunBundle {
   llm: { calls: number; inputTokens: number; outputTokens: number; costUsd: number };
   /** Meko self-learning shortfalls (Context Gaps) per datapack, read at the end of a shared run on Cloud. */
   contextGaps?: { pack: string; report: unknown }[];
+  /** After the run: the analyst answered Meko's open Context Gaps with what the case turned out to be (Teach). */
+  gapsTaught?: { at: string; items: TaughtGap[]; mekoCalls?: number; failedCalls?: number };
   score?: Score;
+}
+
+/** One Context Gap the analyst answered, with the best match Meko found for the same question before and after. */
+export interface TaughtGap {
+  pack: string;
+  query: string;
+  wallet?: string;
+  learningId?: string;
+  verdict?: string;
+  /** "taught"; "closed when asked again" (after the analyst re-asked it, Meko no longer listed it as open);
+   *  or why it was left open */
+  state: string;
+  /** when the gap closed on being asked again: the top match at that point (start of its text) */
+  closedBy?: string;
+  memoryId?: string;
+  /** the answer taught to Meko */
+  answer?: string;
+  /** Meko's best match when an agent first asked, during the run */
+  whenAsked?: number;
+  /** the best match for the same question just before and just after teaching */
+  before?: number;
+  after?: number;
+  /** the best match after teaching is the memory Meko made from the answer */
+  afterIsTaught?: boolean;
 }

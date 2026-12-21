@@ -28,3 +28,6 @@ video/demo/renders/
 video/demo/.hyperframes/
 video/demo/.thumbnails/
 video/demo/.waveform-cache/
+
+# internal planning notes (kept local, not published)
+notes/

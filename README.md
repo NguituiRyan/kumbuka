@@ -16,21 +16,31 @@ ledger, a scorer that compares shared memory against agents working alone, and a
 ## For judges: what to look at (5 minutes, no keys needed)
 
 1. **Results page** (`/`): the shared-memory run against the isolated agents on the same 1,874 events. The attack strips
-   show, for each of the ten attacks, the step where Kumbuka acted (▼) and whether the attacker's payments were stopped
-   (✓) or went through (✕).
-2. **A case page**, for example `/cases/A6`, the attack where memory made the difference: every step of the attack, both
-   runs side by side, and the full decision trace.
+   show, for each of the ten attacks, the step where the agents first acted (▼) and whether the attacker's payments were
+   stopped (✓) or went through (✕).
+2. **A case page**, for example `/cases/A2`, where the crew from attack 1 comes back to the same dealer shop: every step
+   of the attack, both runs side by side (a block citing attack 1 against a hold for verification), and the full
+   decision trace.
    The trace shows the SQL facts from the ledger, the Meko searches with their hits, the evidence the case agent cited,
    its plan, and the incident report it saved to Meko. *What Kumbuka remembered* shows the earlier case it recalled.
 3. **Memory** (`/memory`): the lessons the learning agent promoted to Meko's Collective Memory, the attacker
-   infrastructure it wrote back to Postgres, Meko's Context Gaps report, and every Meko call with its latency.
-4. **Method** (`/method`): how the test works, which part of Meko does what, and the limits.
+   infrastructure it wrote back to Postgres, Meko's Context Gaps report with the answers the analyst taught back (and the
+   search score before and after), and every Meko call with its latency.
+4. **Method** (`/method`): how the test works, which part of Meko does what, the limits, and **Inside Meko**: screenshots
+   of Meko's own web UI after the published run (the datapacks, a decision trace, Collective Memory, the incident reports,
+   the Context Gaps taught), so nothing rests on Kumbuka's dashboard alone.
+5. **Every run** (`/`, under the results): the test was run three times per mode with the same code, data and model. The
+   published pair was fixed as run 1 before any result was seen.
 
-**The published runs** (`public/runs/`, Claude Haiku 5.5 against open-source Meko 1.20261215.0, 21 Dec 2026): with shared
-memory, Kumbuka stopped all 10 attacks before any money moved (KES 304,450 protected) and blocked no genuine customer,
-though it asked two to verify themselves. The same agents working alone stopped 9, lost KES 31,000 on A6 and blocked
-one genuine customer. Both acted 3.6 to 3.7 steps ahead of the first loss on average. Synthetic data, a simulated analyst
-and ten attacks: a demonstration, not a powered evaluation.
+**The published runs** (`public/runs/`, Claude Haiku 5.5 against open-source Meko 1.20261215.0, 21 Dec 2026, each mode
+run three times): with and without shared memory, every run stopped all 10 attacks before any money moved (KES 304,450
+protected). The playbooks in the isolated agents' prompts are enough to catch these ten. What shared memory changed is
+how the agents acted when a crew came back with a dealer shop or phone from an earlier attack (A2, A5, A6, A7, A8, A10):
+across the three runs Kumbuka blocked 10 of those 18 outright, citing the earlier confirmed case (mean risk 79), where
+the agents working alone blocked 3 and held the rest for verification (mean risk 61). The cost: shared memory troubled a
+genuine customer who really had lost his phone (B1) in every run; in all it blocked 2 genuine customers and asked 4 to
+verify, where the agents alone blocked 3 and asked none. Synthetic data, a simulated analyst and ten attacks: a
+demonstration, not a powered evaluation.
 
 ### Run the dashboard locally (no keys)
 
@@ -112,10 +122,15 @@ instead of `selflearning_shortfalls`, and Kumbuka reads whichever one is there.
    npm run run:shared          # Kumbuka: shared memory, case agent, learning loop
    ```
    Each writes `public/runs/<id>.json` and prints the score per case. The dashboard picks the newest run of each mode.
-   The published shared run made 222 Meko calls (89 memory writes, 44 searches, 34 conversation turns,
-   17 conversations, 12 promotions, 22 artifacts, 2 datapack checks and 2 Context Gaps reads) and 116 model calls, cost
-   USD 0.06 and took about 9 minutes against open-source Meko. The isolated run made 79 model calls (USD 0.05, about
-   5 minutes). The counts move with Claude's decisions. Memory writes take about 10 seconds each on Meko Cloud, so
+   A shared run against open-source Meko ends with the analyst's Context Gaps review (step 7 above);
+   `npx tsx scripts/teach-gaps.mts --bundle <file>` runs it again on its own. Repeat runs go to
+   `public/runs/repeats/` with `--out public/runs/repeats --id <name>` (a shared repeat also needs a fresh datapack pair:
+   `--signals <id> --patterns <id>`), and the home page totals them.
+   `npx tsx scripts/capture-meko.mts` screenshots Meko's own web UI for the published shared run into `public/meko/`.
+   The published shared run made 217 Meko calls, none failed (88 memory writes, 42 searches, 33 conversation turns,
+   17 conversations, 12 promotions, 21 artifacts, 2 datapack checks and 2 Context Gaps reads) and 113 model calls, cost
+   USD 0.06 and took about 7.5 minutes against open-source Meko. The isolated run made 77 model calls (USD 0.05, about
+   4.5 minutes). The counts move with Claude's decisions. Memory writes take about 10 seconds each on Meko Cloud, so
    expect a Cloud run to take longer.
 4. **Regenerate the data (optional):** `npm run data` rebuilds `data/dataset.json` and `data/answer-key.json` from seed
    20261221. Same seed, same events.
@@ -175,11 +190,17 @@ flowchart LR
    event with Claude, and in the shared run writes a signal to Meko.
 4. When signals add up, the case agent searches Meko for the wallet's open signals, confirmed patterns and playbook
    rules, then allows, asks for step-up, or blocks, citing its evidence by reference. The decision, reasoning and plan
-   are logged to the case's Meko conversation; non-allow decisions save an incident report as a Meko artifact.
+   are logged to the case's Meko conversation, which Meko's UI shows as a decision trace; non-allow decisions save an
+   incident report as a Meko artifact.
 5. 90 minutes after a step-up or block, a simulated analyst confirms or clears it from the answer key. A victim whose money
    left reports it after two hours.
 6. The learning agent writes the pattern, promotes it to Collective Memory, and adds the attacker's store, device and
    mule numbers to the ledger's `indicators` table, which every sentinel checks with SQL.
+7. After the run, the analyst reviews Meko's Context Gaps (the searches Meko judged empty or weak). It asks each one
+   again first. For a gap Meko still lists as open, about a wallet it has confirmed, it teaches Meko a short answer
+   (Context Gaps → Teach), then asks again to check that the taught answer now comes back first
+   (`src/lib/engine/teach.ts`). In the published runs every gap was closed by the time it was asked again, so nothing
+   was taught; the Teach path was tested separately (best match 0.21 before, 0.43 after, the taught answer on top).
 
 The **isolated baseline** is the same four sentinels, the same model and the same pre-filter, but each sentinel decides
 alone from its own channel, with the playbooks pasted into its prompt, no shared memory and no learning.
@@ -190,10 +211,10 @@ alone from its own channel, with the playbooks pasted into its prompt, no shared
 |------|------------|-----------|
 | Conversations | each case is a conversation; each decision a turn | `conversation_create`, `conversation_add_message` |
 | Memory | sentinels share signals; the case agent recalls them | `memory_add`, `context_search` |
-| Learning | confirmed patterns promoted; Context Gaps read back | `memory_promote`, `selflearning_shortfalls` (open-source Meko: REST `/datapacks/:id/questions`) |
+| Learning | confirmed patterns promoted; Context Gaps read back and taught | `memory_promote`, `selflearning_shortfalls` (open-source Meko: REST `/datapacks/:id/questions` and `/questions/teach`) |
 | Knowledge | four fraud playbooks in the patterns knowledge base | `knowledgebase_upload_document`, `context_search` |
 | Artifacts | incident report per step-up or block | `artifact_put` |
-| Decision tracing | reasoning, plan, evidence; token cost per call | `conversation_add_message`, `track_token_usage` |
+| Decision tracing | reasoning, plan, evidence, shown by Meko as a decision trace; token cost per call | `conversation_add_message`, `track_token_usage` (Cloud) |
 | Postgres in the context | ledger facts by SQL next to Meko recall | AMP via `KUMBUKA_PG_URL`, else PGlite |
 | Sharing | six agents, two datapacks | `kumbuka-signals`, `kumbuka-patterns` |
 

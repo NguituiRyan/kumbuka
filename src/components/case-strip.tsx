@@ -8,7 +8,7 @@ const LETTER: Record<Channel, string> = { sim: "S", device: "D", care: "C", mone
 /**
  * One attack as a row of steps. Each square is one event in the attack, in order.
  * The coloured bar under a square is its channel. A money step the attacker made is marked
- * ✓ (prevented) or ✕ (money left the wallet). ▼ marks the step where Kumbuka first acted.
+ * ✓ (prevented) or ✕ (money left the wallet). ▼ marks the step where the agents (shared or alone) first acted.
  */
 export function CaseStrip({ steps, actedAt, showOutcomes = true }: { steps: StepView[]; actedAt?: number; showOutcomes?: boolean }) {
   return (
@@ -30,14 +30,14 @@ export function CaseStrip({ steps, actedAt, showOutcomes = true }: { steps: Step
           `${CHANNEL_LABEL[s.event.channel]}: ${s.event.detail}`,
           s.event.amount ? kes(s.event.amount) : "",
           status,
-          actedAt === s.index && s.decision ? `Kumbuka: ${s.decision.decision} (risk ${s.decision.risk})` : "",
+          actedAt === s.index && s.decision ? `First action, by the ${s.decision.agent}: ${s.decision.decision} (risk ${s.decision.risk})` : "",
         ]
           .filter(Boolean)
           .join("\n");
         return (
           <li key={s.event.id} className="relative pt-3" title={tip}>
             {actedAt === s.index && (
-              <span className="absolute left-1/2 top-[-2px] -translate-x-1/2 text-[10px] leading-none text-accent" aria-label="Kumbuka acted here">
+              <span className="absolute left-1/2 top-[-2px] -translate-x-1/2 text-[10px] leading-none text-accent" aria-label="First action here">
                 ▼
               </span>
             )}
@@ -66,7 +66,7 @@ export function StripLegend() {
         </span>
       ))}
       <span className={item}>
-        <span className="text-accent" aria-hidden>▼</span> Kumbuka acted
+        <span className="text-accent" aria-hidden>▼</span> First action (step-up or block)
       </span>
       <span className={item}>
         <span className="inline-flex size-4 items-center justify-center rounded-[3px] border border-good bg-good/20 text-[10px] text-good" aria-hidden>✓</span>

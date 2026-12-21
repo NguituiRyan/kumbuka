@@ -1,0 +1,1 @@
+And none of this lives only in our dashboard. In Meko itself, each wallet is a conversation with a decision trace: the search, the memories the agent saw, and its reasoning. The confirmed lessons sit in Collective Memory, next to the playbooks.

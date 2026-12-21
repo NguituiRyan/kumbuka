@@ -1,16 +1,26 @@
+import fs from "node:fs";
+import path from "node:path";
 import type { Metadata } from "next";
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { CaseStrip } from "@/components/case-strip";
 import { kes, Outcome } from "@/components/ui";
-import { answerKey, caseRunView, dataset, recalledLearnings, runs } from "@/lib/runs";
+import { allRuns, answerKey, caseRunView, dataset, recalledLearnings, returningCrewBlocks, runs } from "@/lib/runs";
 
 export const metadata: Metadata = { title: "Deck" };
 
 const SITE = process.env.KUMBUKA_SITE_URL;
 const REPO = process.env.KUMBUKA_REPO_URL;
+const TOTAL = 11;
+
+/** Meko's own web UI after the published run (scripts/capture-meko.mts), if captured. */
+function mekoShots(): { name: string; title: string; caption: string; width: number; height: number }[] {
+  const file = path.join(process.cwd(), "public", "meko", "shots.json");
+  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")).shots : [];
+}
 
 /**
- * The submission deck. Ten 16:9 slides; the results slides read the published runs, so the deck can never
+ * The submission deck. Eleven 16:9 slides; the results slides read the published runs, so the deck can never
  * disagree with the site. Export to PDF with `npm run deck:pdf` (headless Edge prints one slide per page).
  */
 export default function Deck() {
@@ -31,7 +41,21 @@ export default function Deck() {
     [...recalledStops].filter((x) => (x.alone?.kesLost ?? 0) > 0).sort((a, b) => (b.alone?.kesLost ?? 0) - (a.alone?.kesLost ?? 0))[0] ??
     recalledStops[0];
   const recalledFrom = story ? cases.find((c) => c.subscriber === story.v.recalled[0].learning.subscriber) : undefined;
+  const storyDecision = story && shared ? shared.decisions.find((d) => d.id === story.v.score?.firstAction?.decisionId) : undefined;
+  const aloneDecision = story && isolated ? isolated.decisions.find((d) => d.id === story.alone?.firstAction?.decisionId) : undefined;
   const recalls = shared ? shared.decisions.filter((d) => recalledLearnings(shared, d).length > 0).length : 0;
+  const every = allRuns();
+  const total = (bs: typeof every.shared) => ({
+    stopped: bs.reduce((n, b) => n + (b.score?.stoppedBeforeLoss ?? 0), 0),
+    attacks: bs.reduce((n, b) => n + (b.score?.attacks ?? 0), 0),
+    lost: bs.reduce((n, b) => n + (b.score?.kesLost ?? 0), 0),
+    blocked: bs.reduce((n, b) => n + (b.score?.genuineWalletsBlocked ?? 0), 0),
+    asked: bs.reduce((n, b) => n + (b.score?.genuineWalletsSteppedUp ?? 0), 0),
+    crews: bs.filter((b) => b.score).reduce((n, b) => n + returningCrewBlocks(b).blocked, 0),
+    crewsOf: bs.filter((b) => b.score).reduce((n, b) => n + returningCrewBlocks(b).of, 0),
+  });
+  const shots = mekoShots();
+  const pick = (name: string) => shots.find((s) => s.name === name);
 
   return (
     <div className="space-y-6 pb-10 print:space-y-0 print:pb-0">
@@ -101,10 +125,10 @@ export default function Deck() {
           {[
             ["Conversations", "each case is a conversation; each decision a turn"],
             ["Memory", "sentinels share signals in kumbuka-signals"],
-            ["Learning", "confirmed patterns promoted to Collective Memory; Context Gaps read back"],
+            ["Learning", "confirmed patterns promoted to Collective Memory; Context Gaps taught back by the analyst"],
             ["Knowledge", "fraud playbooks in the patterns knowledge base"],
             ["Artifacts", "an incident report for every step-up or block"],
-            ["Decision tracing", "reasoning, plan, evidence and token cost per decision"],
+            ["Decision tracing", "each decision a trace in Meko: search, memories seen, action, reasoning"],
             ["Postgres in the context", "ledger facts by SQL: devices, home town, indicators"],
             ["Sharing", "six agents, two datapacks; the baseline gets none of it"],
           ].map(([a, b]) => (
@@ -143,7 +167,12 @@ export default function Deck() {
                     <li>{kes(r.score.kesProtected)} protected · {kes(r.score.kesLost)} lost</li>
                     <li>{r.score.avgStepsEarly != null ? `${r.score.avgStepsEarly.toFixed(1)} steps ahead of the first loss on average` : "no attack stopped early"}</li>
                     <li>
-                      {r.score.genuineWalletsBlocked} genuine {r.score.genuineWalletsBlocked === 1 ? "customer" : "customers"} blocked
+                      {returningCrewBlocks(r).blocked} of {returningCrewBlocks(r).of} returning crews blocked outright
+                      {returningCrewBlocks(r).meanRisk != null ? ` (mean risk ${returningCrewBlocks(r).meanRisk})` : ""}
+                    </li>
+                    <li>
+                      {r.score.genuineWalletsBlocked} genuine {r.score.genuineWalletsBlocked === 1 ? "customer" : "customers"} blocked,{" "}
+                      {r.score.genuineWalletsSteppedUp} asked to verify
                     </li>
                     <li>
                       ${r.llm.costUsd.toFixed(r.llm.costUsd < 0.1 ? 3 : 2)} of model calls for the whole run
@@ -154,6 +183,18 @@ export default function Deck() {
               ) : (
                 <div key={i} className="rounded-xl border border-line p-5 text-muted">Run not published.</div>
               ),
+            )}
+            {every.shared.length > 1 && every.isolated.length > 1 && (
+              <p className="text-sm text-muted wide:col-span-2">
+                Run {every.shared.length} times each, both stopped every attack ({total(every.shared).stopped} of{" "}
+                {total(every.shared).attacks}, {total(every.shared).lost + total(every.isolated).lost === 0 ? "nothing lost" : `${kes(total(every.shared).lost)} lost with shared memory, ${kes(total(every.isolated).lost)} alone`}). Returning crews blocked outright:{" "}
+                <span className="text-text">
+                  {total(every.shared).crews} of {total(every.shared).crewsOf}
+                </span>{" "}
+                with shared memory, {total(every.isolated).crews} of {total(every.isolated).crewsOf} alone. Genuine customers blocked{" "}
+                {total(every.shared).blocked} against {total(every.isolated).blocked}; asked to verify {total(every.shared).asked} against{" "}
+                {total(every.isolated).asked}.
+              </p>
             )}
           </div>
         ) : (
@@ -179,13 +220,20 @@ export default function Deck() {
               <div>
                 <Outcome kind="attack" stopped={story.v.score?.stoppedBeforeLoss} lost={story.v.score?.kesLost} />
                 <p className="text-sm text-muted">
-                  acted at step {story.v.score?.firstAction?.stepIndex}, {story.v.score?.stepsEarly} steps before the first loss
+                  Kumbuka:{" "}
+                  <span className="text-text">
+                    {storyDecision ? `${storyDecision.decision} (risk ${storyDecision.risk})` : "acted"}
+                  </span>{" "}
+                  at step {story.v.score?.firstAction?.stepIndex}, {story.v.score?.stepsEarly} steps before the first loss
                 </p>
-                {story.alone && !story.alone.stoppedBeforeLoss ? (
+                {story.alone ? (
                   <p className="mt-2 text-sm text-muted">
                     Agents working alone:{" "}
-                    <span className="text-text">{kes(story.alone.kesLost)} lost</span>
-                    {story.alone.firstAction ? `, first action at step ${story.alone.firstAction.stepIndex}` : ", no action"}
+                    <span className="text-text">
+                      {aloneDecision ? `${aloneDecision.decision} (risk ${aloneDecision.risk})` : "no action"}
+                    </span>
+                    {story.alone.firstAction ? ` at step ${story.alone.firstAction.stepIndex}` : ""}
+                    {story.alone.stoppedBeforeLoss ? ", nothing lost" : `, ${kes(story.alone.kesLost)} lost`}
                   </p>
                 ) : null}
               </div>
@@ -199,7 +247,29 @@ export default function Deck() {
         )}
       </Slide>
 
-      <Slide n={9} kicker="Impact" title="Who uses this, and what it costs">
+      <Slide n={9} kicker="Inside Meko" title="The same run, as Meko recorded it">
+        {pick("trace") && pick("gaps") ? (
+          <div className="grid gap-4 wide:grid-cols-2">
+            {[pick("trace")!, pick("gaps")!].map((s) => (
+              <figure key={s.name} className="overflow-hidden rounded-xl border border-line bg-panel-2">
+                <div className="max-h-[17rem] overflow-hidden">
+                  <Image src={`/meko/${s.name}.png`} alt={`Meko web UI: ${s.title}`} width={s.width} height={s.height} sizes="50vw" className="h-auto w-full" />
+                </div>
+                <figcaption className="border-t border-line p-3 text-sm">
+                  <span className="font-medium text-text">{s.title}.</span> <span className="text-muted">{s.caption}</span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        ) : (
+          <p className="max-w-4xl text-xl text-muted">
+            Every case is a Meko conversation with a decision trace; lessons sit in Collective Memory; incident reports are artifacts;
+            Context Gaps are taught back after each run.
+          </p>
+        )}
+      </Slide>
+
+      <Slide n={10} kicker="Impact" title="Who uses this, and what it costs">
         <div className="grid gap-6 wide:grid-cols-3">
           <Point title="Mobile-money fraud teams">
             Mobile-money operators already see all four channels. Kumbuka is the shared memory between their existing checks, not
@@ -216,7 +286,7 @@ export default function Deck() {
         </div>
       </Slide>
 
-      <Slide n={10} kicker="Thank you" title="Kumbuka: remember the attacker">
+      <Slide n={11} kicker="Thank you" title="Kumbuka: remember the attacker">
         <div className="space-y-3 text-lg text-muted">
           {SITE && <p>Live demo: <span className="text-text">{SITE}</span></p>}
           {REPO && <p>Code: <span className="text-text">{REPO}</span></p>}
@@ -236,7 +306,9 @@ function Slide({ n, kicker, title, children }: { n: number; kicker?: string; tit
       {kicker && <p className="text-xs font-medium uppercase tracking-[0.16em] text-accent">{kicker}</p>}
       {title && <h2 className="mb-6 mt-2 max-w-5xl text-2xl font-semibold leading-tight tracking-tight wide:mb-8 wide:text-4xl">{title}</h2>}
       <div className="flex-1">{children}</div>
-      <span className="absolute bottom-4 right-6 font-mono text-xs text-faint">{n}/10</span>
+      <span className="absolute bottom-4 right-6 font-mono text-xs text-faint">
+        {n}/{TOTAL}
+      </span>
       {/* A deck built from stand-in runs says so on every slide, on screen and in the PDF. */}
       {runs().standIn && (
         <span className="absolute right-6 top-4 rounded border border-warning/60 px-2 py-0.5 text-xs font-medium text-warning">

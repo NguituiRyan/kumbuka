@@ -5,6 +5,7 @@ import Link from "next/link";
 import { LearningCard } from "@/components/trace";
 import { NoRuns, Panel, SectionTitle, when } from "@/components/ui";
 import { answerKey, runs } from "@/lib/runs";
+import type { TaughtGap } from "@/lib/engine/bundle";
 
 export const metadata: Metadata = { title: "Memory" };
 
@@ -193,6 +194,7 @@ export default function MemoryPage() {
               </Panel>
             ))}
           </div>
+          {shared.gapsTaught && shared.gapsTaught.items.length > 0 && <Taught items={shared.gapsTaught.items} />}
         </section>
       )}
     </div>
@@ -245,5 +247,58 @@ function Stat({ value, label }: { value: number; label: string }) {
       <p className="text-3xl font-semibold tabular-nums">{value.toLocaleString()}</p>
       <p className="mt-1 text-xs text-muted">{label}</p>
     </Panel>
+  );
+}
+
+/** After the run the analyst answered each open gap (Meko's Context Gaps → Teach), then asked the same question again. */
+function Taught({ items }: { items: TaughtGap[] }) {
+  const f = (n?: number) => (typeof n === "number" ? n.toFixed(2) : "–");
+  return (
+    <div className="mt-6">
+      <h3 className="mb-1 text-lg font-semibold">Then the analyst reviewed the gaps</h3>
+      <p className="mb-3 text-sm text-muted">
+        After the run, the analyst step asks each gap&apos;s question again. A gap Meko still lists as open, about a wallet the
+        analyst has confirmed, gets an answer through Meko&apos;s Teach (
+        <code className="font-mono text-xs">POST /api/v1/datapacks/:id/questions/teach</code>), which Meko keeps as a memory;
+        the question is then asked once more to check. Scores are Meko&apos;s own best-match scores.
+      </p>
+      <div className="space-y-3">
+        {items.map((t, i) => (
+          <Panel key={i} className="p-4 text-sm">
+            <p className="text-muted">
+              <span className="font-mono text-[11px] text-faint">
+                kumbuka-{t.pack} · {t.state}
+                {t.learningId ? ` with lesson ${t.learningId}` : ""}
+              </span>
+              <br />
+              {t.query}
+            </p>
+            {t.state.startsWith("closed") && (
+              <>
+                <p className="mt-2 tabular-nums">
+                  Best match when first asked <span className="text-muted">{f(t.whenAsked)}</span> → asked again after the run{" "}
+                  <strong className="text-text">{f(t.before)}</strong>
+                  <span className="text-faint"> · Meko no longer listed it as open, so there was nothing to teach</span>
+                </p>
+                {t.closedBy && (
+                  <p className="mt-2 border-l-2 border-accent/50 pl-3 text-xs leading-relaxed text-muted">
+                    Top match when asked again: {t.closedBy}
+                  </p>
+                )}
+              </>
+            )}
+            {t.state === "taught" && (
+              <>
+                <p className="mt-2 tabular-nums">
+                  Best match <span className="text-muted">{f(t.before)}</span> → <strong className="text-text">{f(t.after)}</strong>
+                  {t.afterIsTaught ? <span className="text-faint"> · the taught answer is now the top match</span> : null}
+                </p>
+                {t.answer && <p className="mt-2 border-l-2 border-accent/50 pl-3 text-xs leading-relaxed text-muted">{t.answer}</p>}
+              </>
+            )}
+          </Panel>
+        ))}
+      </div>
+    </div>
   );
 }

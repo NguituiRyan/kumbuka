@@ -72,6 +72,21 @@ export function runs(): Runs {
   return runsCache;
 }
 
+/**
+ * Every real run of each mode, oldest first: the published pair (public/runs) and the repeats made after it with the
+ * same code and data (public/runs/repeats). The published pair is always run 1; the repeats are never picked over it.
+ */
+export function allRuns(): { shared: RunBundle[]; isolated: RunBundle[] } {
+  const { shared, isolated } = runs();
+  const isWiringTest = (b: RunBundle) => b.contextStore === "dev-stand-in" || b.model === "dev-rules";
+  const repeats = listBundles(path.join(ROOT, "public", "runs", "repeats")).filter((b) => !isWiringTest(b));
+  const of = (mode: Mode, headline?: RunBundle) => [
+    ...(headline ? [headline] : []),
+    ...repeats.filter((b) => b.mode === mode).sort((a, b) => a.finishedAt.localeCompare(b.finishedAt)),
+  ];
+  return { shared: of("shared", shared), isolated: of("isolated", isolated) };
+}
+
 // ---------------- per-case views ----------------
 
 export interface StepView {
@@ -169,4 +184,39 @@ export function caseSteps(c: PlantedCase): StepView[] {
 
 export function subscriberName(id: string) {
   return dataset().subscribers.find((s) => s.id === id);
+}
+
+/**
+ * The attacks where a crew comes back: they reuse a dealer shop or a phone from an earlier attack. Found from the
+ * answer key and the events, not chosen by hand.
+ */
+export function returningCrewCases(): PlantedCase[] {
+  const ev = eventsById();
+  const seen = new Set<string>();
+  const out: PlantedCase[] = [];
+  for (const c of answerKey().cases.filter((x) => x.kind === "attack")) {
+    const ids = new Set<string>();
+    for (const id of [...c.eventIds, ...(c.attackerMoneyEventIds ?? [])]) {
+      for (const m of ev.get(id)?.detail.match(/\b(?:ST|DEV)-\d+\b/g) ?? []) ids.add(m);
+    }
+    if ([...ids].some((x) => seen.has(x))) out.push(c);
+    ids.forEach((x) => seen.add(x));
+  }
+  return out;
+}
+
+/** How a run first acted on the returning crews: how many it blocked outright (not held for verification). */
+export function returningCrewBlocks(run: RunBundle) {
+  const crews = returningCrewCases();
+  const firsts = crews.map((c) => {
+    const sc = run.score?.cases.find((x) => x.caseId === c.id);
+    return sc?.firstAction ? run.decisions.find((d) => d.id === sc.firstAction!.decisionId) : undefined;
+  });
+  const acted = firsts.filter((d) => !!d);
+  return {
+    cases: crews.map((c) => c.id),
+    blocked: acted.filter((d) => d!.decision === "BLOCK").length,
+    of: crews.length,
+    meanRisk: acted.length ? Math.round(acted.reduce((n, d) => n + d!.risk, 0) / acted.length) : undefined,
+  };
 }

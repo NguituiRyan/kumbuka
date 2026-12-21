@@ -371,6 +371,33 @@ export class MekoClient {
       throw e;
     }
   }
+
+  /**
+   * Context Gaps' "Teach": answer an open question. Meko stores the answer as a memory in the datapack and marks the
+   * question taught, so the next agent that asks it finds the answer. Open-source Meko serves this over REST.
+   */
+  async teachQuestion(datapackId: string, key: string, text: string) {
+    const started = Date.now();
+    const base = this.url.replace(/\/mcp\/?$/, "");
+    const record = (ok: boolean, error?: string) =>
+      this.opts.onCall?.({ tool: "context_gaps teach (REST)", datapack: datapackId, ms: Date.now() - started, ok, error, at: new Date(started).toISOString() });
+    try {
+      const res = await fetch(`${base}/api/v1/datapacks/${encodeURIComponent(datapackId)}/questions/teach`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${this.opts.apiKey}`, "User-Agent": USER_AGENT, "Content-Type": "application/json" },
+        body: JSON.stringify({ key, text }),
+      });
+      if (!res.ok) throw new MekoError(`teach: HTTP ${res.status} ${(await res.text().catch(() => "")).slice(0, 200)}`);
+      const body = (await res.json()) as Json;
+      record(true);
+      const q = ((body.data as Json | undefined) ?? body) as Json;
+      const taught = (q.taught ?? {}) as Json;
+      return { state: String(q.state ?? ""), memoryId: taught.memory_id ? String(taught.memory_id) : undefined };
+    } catch (e) {
+      record(false, e instanceof Error ? e.message.slice(0, 300) : String(e));
+      throw e;
+    }
+  }
 }
 
 // ---------------- result shapes ----------------

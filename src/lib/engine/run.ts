@@ -95,6 +95,18 @@ export async function runDetection(o: RunOptions): Promise<RunBundle> {
   const caseConv = async (subscriber: string) =>
     store!.conversation("signals", `case:${subscriber}`, `Kumbuka ${runId}: wallet ${subscriber}`, AGENTS.case.id);
 
+  // What actually happened to each event in this replay. The stream is fixed, so an attacker's later steps still
+  // arrive after Kumbuka acts; on a frozen or held wallet their money never leaves. The learning agent must see that,
+  // or it reads the attempts as losses.
+  const replayNote = (eventId: string) => {
+    const t = timeline.find((x) => x.eventId === eventId);
+    if (!t) return "";
+    if (t.outcome === "prevented") return ` → ATTEMPT HELD: the wallet was ${t.walletState === "blocked" ? "frozen" : "held for step-up"} by Kumbuka, no money left`;
+    if (t.outcome === "executed") return " → money left the wallet";
+    if (t.walletState && t.walletState !== "open") return ` (wallet already ${t.walletState === "blocked" ? "frozen" : "held for step-up"} by Kumbuka)`;
+    return "";
+  };
+
   // ------------------------------------------------------------------ analyst review → learning
   async function review(r: { due: string; subscriber: string; trigger: LearningRec["trigger"] }) {
     if (reviewed.has(r.subscriber)) return;
@@ -109,7 +121,7 @@ Wallet ${r.subscriber}: ${p.name}, ${p.segment}, home ${p.homeTown}
 The subscriber's own devices before the incident (NOT attacker infrastructure): ${(await profile(ledger, r.subscriber, hist[0]?.ts ?? r.due)).knownDevices.join(", ") || "none"}
 Kumbuka's decisions on this wallet: ${mine.map((d) => `${d.decision} at ${d.eventId} (${d.headline})`).join("; ") || "none"}
 Events on this wallet (last 96 h):
-${hist.map((h) => `${h.id} ${h.ts.slice(5, 16)} [${h.channel}] ${h.detail} (${h.town})`).join("\n")}`;
+${hist.map((h) => `${h.id} ${h.ts.slice(5, 16)} [${h.channel}] ${h.detail} (${h.town})${replayNote(h.id)}`).join("\n")}`;
     const res = await o.ask({ agent: AGENTS.learning.id, system: LEARNING_SYSTEM, prompt: input, schema: LearningSchema });
     countLlm(res.usage);
     const indicators = verdict === "confirmed_fraud" ? res.output.indicators : [];

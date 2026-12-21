@@ -3,9 +3,9 @@
 Drafted for Ryan to review. Nothing has been submitted. HackerEarth's "Submit Now" form asks for the fields below; you can
 edit after publishing until the deadline (Sun 17 Jan 2027, 20:30 Nairobi).
 
-The results below come from the real runs published in `public/runs/` (`shared-20261221T1736.json` and
-`isolated-20261221T1734.json`, Claude Haiku 5.5 against open-source Meko, 21 Dec 2026) and match the results page. The
-remaining **FILL** markers are links that only Ryan can supply.
+The results below come from the real runs published in `public/runs/` (`shared-20261221T1827.json` and
+`isolated-20261221T1827.json`, plus two repeats of each in `public/runs/repeats/`; Claude Haiku 5.5 against open-source
+Meko, 21 Dec 2026) and match the results page. The remaining **FILL** markers are links that only Ryan can supply.
 
 ---
 
@@ -34,39 +34,51 @@ goes into a shared Meko datapack, so the money agent knows what the SIM agent sa
 Meko for the wallet's open signals, confirmed patterns and playbook rules, then allows, asks for step-up, or blocks,
 citing its evidence. When an analyst confirms a case, a learning agent writes the pattern, promotes it to Meko's
 Collective Memory and adds the attacker's dealer shop, phone and mule numbers to a Postgres ledger that every sentinel
-checks with SQL. The next attack from the same crew is recognised at its first step.
+checks with SQL. When the same crew comes back with a shop or phone already confirmed, Kumbuka knows who it is.
 
 **How we tested it.** A synthetic M-Pesa-style network: 150 wallets, 1,874 events over 14 days, ten planted attacks by
 crews that reuse infrastructure, and eight genuine customers whose activity looks like fraud. We ran the same events
-through the same four agents and the same model (Claude Haiku 5.5) twice: once working alone with the playbooks in their
-prompts, once with Kumbuka's shared memory and learning loop. Scored against an answer key the agents never see.
+through the same four agents and the same model (Claude Haiku 5.5) in two ways, three times each: working alone with the
+playbooks in their prompts, and with Kumbuka's shared memory and learning loop. Scored against an answer key the agents
+never see. Run 1 of each was fixed as the published pair before any result was seen.
 
-**Results.**
-- Attacks stopped before any money moved: shared 10 of 10, isolated 9 of 10
-- Money protected: shared KES 304,450 (nothing lost), isolated KES 273,450 (KES 31,000 lost); KES 304,450 at stake
+**Results.** Published pair (run 1), then all three runs:
+- Attacks stopped before any money moved: shared 10 of 10, isolated 10 of 10 (all runs: 30 of 30 each)
+- Money protected: KES 304,450 of 304,450 in both; nothing lost in any run
 - Steps ahead of the first loss, on average: shared 3.7, isolated 3.6
-- Genuine customers blocked: shared 0 (2 asked to verify themselves), isolated 1
-- Decisions that recalled an earlier case from Meko: 19 of the shared run's 22
-- Model cost for the whole 14-day run: shared USD 0.06 (116 model calls), isolated USD 0.05 (79 calls)
-- Meko calls in the shared run: 222, none failed
+- Returning crews blocked outright (the six attacks that reuse an earlier attack's shop or phone: A2, A5, A6, A7, A8,
+  A10): shared 3 of 6 at mean risk 78, isolated 1 of 6 at mean risk 63 (all runs: 10 of 18 against 3 of 18)
+- Genuine customers blocked: shared 1, isolated 1 (all runs: 2 against 3)
+- Genuine customers asked to verify: shared 1, isolated 0 (all runs: 4 against 0)
+- Decisions that recalled an earlier case from Meko: 18 of the shared run's 21
+- Model cost for the whole 14-day run: shared USD 0.06 (113 model calls), isolated USD 0.05 (77 calls)
+- Meko calls in the shared run: 217, none failed
 
-The difference is attack A6: the same crew's third SIM swap at dealer shop ST-114. Working alone, the money agent allowed
-a KES 31,000 bank transfer because nothing in its own channel looked wrong. With shared memory, the case agent blocked the
-wallet at the SIM swap, 37 minutes before that transfer, citing the shop's place in the ledger as confirmed attacker
-infrastructure and the earlier cases Meko returned. Both runs stopped the other nine attacks, and on average about as
-early, so the memory's gain here is the one attack and the one genuine customer, not a broad lead.
+On this test the playbooks alone are enough to catch all ten attacks, so shared memory does not stop more of them. What
+it changes is what the agents know when they act. Attack A2 shows it: the next evening, a teacher from Eldoret has his
+SIM replaced at the same Nairobi dealer shop as attack 1. Working alone, the SIM agent sees a risky swap that matches the
+playbook and holds money-out for verification (risk 62); it notes that only one channel has reported. With shared
+memory, the case agent blocks at once (risk 92): the ledger lists the shop as confirmed attacker infrastructure from
+attack 1, Meko returns that confirmed case, and the plan names the crew's mule numbers to watch. Eighteen minutes later
+the crew's phone from attack 1 logs in to the wallet. The same happened in every run, on A2, A6 and A8. The cost is on
+the other side: shared memory flagged a genuine customer who really had lost his phone (B1) in every run.
 
 **Use of Meko.** Every part of the context has a job:
 - *Conversations*: each case is a Meko conversation; every decision is a turn with its reasoning and plan.
 - *Memory*: sentinels share signals in the `kumbuka-signals` datapack.
-- *Learning*: confirmed patterns are promoted to Collective Memory in `kumbuka-patterns`; Meko's Context Gaps report
-  (the searches that found nothing or only weak matches) is read back at the end of every run and shown on the
-  dashboard. On Meko Cloud that is `selflearning_shortfalls`; open-source Meko serves the same report over its REST API.
+- *Learning*: confirmed patterns are promoted to Collective Memory in `kumbuka-patterns`. Meko's Context Gaps report
+  (the searches that found nothing or only weak matches) is read back at the end of every run. Then the analyst step
+  closes the loop: it asks each gap's question again, and any gap Meko still lists as open about a wallet the analyst
+  has confirmed gets an answer through Context Gaps → Teach, then the question is asked once more to check. In the
+  published runs every gap had closed by the time it was asked again, so nothing needed teaching; the Teach path was
+  tested on its own (best match 0.21 before, 0.43 after, the taught answer on top). On Meko Cloud the report is
+  `selflearning_shortfalls`; open-source Meko serves the report and Teach over its REST API.
 - *Knowledge*: four fraud playbooks in the patterns knowledge base, retrieved with the same `context_search`.
 - *Artifacts*: an incident report for every step-up or block (`artifact_put`).
-- *Decision tracing*: the dashboard shows, for every decision, the SQL facts, the Meko searches and hits, the evidence
-  cited, the plan and the report, with the tokens and cost of each model call. On Meko Cloud, `track_token_usage` records
-  that cost in Meko too (open-source Meko has no such tool, so the published runs keep it in the run file).
+- *Decision tracing*: every decision is a turn in the wallet's Meko conversation, and Meko's own UI shows it as a
+  decision trace: the search, the memories the agent saw, the action and the reasoning. The dashboard adds the SQL
+  facts, the evidence cited, the plan, the report, and the tokens and cost of each model call. On Meko Cloud,
+  `track_token_usage` records that cost in Meko too (open-source Meko has no such tool, so the run file keeps it).
 - *Postgres in the context*: events, wallet profiles, open risk signals and confirmed attacker infrastructure live in
   Postgres (PGlite in the published runs; Meko AMP on Cloud through `KUMBUKA_PG_URL`). Agents get facts from SQL and
   meaning from Meko.
@@ -77,15 +89,29 @@ against Meko Cloud), Claude Haiku 5.5 through the AI SDK, Postgres (PGlite, or M
 Tailwind CSS, Vercel.
 
 **Limits.** Synthetic data, a simulated analyst, ten attacks: a demonstration, not a statistically powered evaluation.
-The method page states this plainly.
+On this test the playbooks alone also catch every attack, and shared memory asked more genuine customers to verify. An
+earlier pair, run before a fix to how the learning agent words its lessons, is not counted (there the isolated agents
+lost KES 31,000 on A6); its files are in `public/runs/earlier/`. The method page states all of this plainly.
+
+## Short summary (if the form has a short field; under 300 characters)
+
+Kumbuka: four AI fraud agents share one memory in Meko to catch SIM-swap takeovers of mobile-money wallets before the
+money moves. Confirmed cases become Collective Memory, so a returning crew is blocked outright, citing its earlier case.
+Tested three times against agents working alone on 1,874 synthetic events.
+
+## Technologies (if asked)
+
+Meko (open-source 1.20261215.0, MCP + REST), Claude Haiku 5.5, Vercel AI SDK 7, Postgres (PGlite; Meko AMP on Cloud),
+Next.js 16, TypeScript, Tailwind CSS 4, Vercel, HyperFrames with Kokoro TTS (video).
 
 ## Video URL (under 5 minutes)
 
-FILL: YouTube link (unlisted is fine). Script: `video/SCRIPT.md`. Narration: local Kokoro voice `af_heart`.
+FILL: YouTube link (public helps People's Choice; unlisted also works for judging). File:
+`video/demo/renders/kumbuka-demo.mp4`. Script: `video/SCRIPT.md`. Narration: local Kokoro voice `af_heart`.
 
 ## Presentation
 
-Upload `deck/kumbuka-deck.pdf` (10 slides), exported from the live `/deck` page after the real runs:
+Upload `deck/kumbuka-deck.pdf` (11 slides), exported from the live `/deck` page after the real runs:
 `npm run deck:pdf -- <site>/deck`.
 
 ## Demo link
@@ -99,10 +125,12 @@ submitting: rerun the secret and commit-metadata scan, push, then open the link 
 
 ## Documentation (optional)
 
-The README (architecture, how Meko is used, how to reproduce) and the dashboard's Method and Memory pages, which show
+The README (architecture, how Meko is used, how to reproduce) and the dashboard's Method and Memory pages. They show
 every Meko tool call with its count and latency, Collective Memory in the order it was learned, the attacker
-infrastructure in the ledger and the Context Gaps report. Each decision trace shows its Meko searches with their hits,
-latency and the tokens Meko reports the search saved.
+infrastructure in the ledger, the Context Gaps report and the analyst's review of it, and screenshots of Meko's own web UI
+after the run (datapacks, a decision trace, Collective Memory, incident reports, Context Gaps). Each decision trace shows
+its Meko searches with their hits, latency and the tokens Meko reports the search saved. The home page shows every run of
+the test, not just the published pair.
 
 ## Entrant
 

@@ -1,1 +1,1 @@
-This is Kumbuka, Swahili for remember. Four agents watch the SIM, device, care and money channels, and share one memory in Meko. We ran the same fourteen days of synthetic wallet activity through them twice: once with each agent working alone, and once with shared memory.
+This is Kumbuka, Swahili for remember. Four agents watch the SIM, device, care and money channels, and share one memory in Meko. We ran the same fourteen days of synthetic wallet activity through them in two ways: once with each agent working alone, and once with shared memory.

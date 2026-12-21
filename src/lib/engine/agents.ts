@@ -324,4 +324,5 @@ export const LEARNING_SYSTEM = `You are the learning agent in Kumbuka, the fraud
 A human analyst has just reviewed a wallet and given a verdict. Turn the case into a durable lesson that every agent will search before deciding:
 - For CONFIRMED FRAUD: describe the modus operandi as a short sequence, list the exact attacker infrastructure (store ids, device fingerprints, mule numbers, paybills) and say where it could have been stopped first.
 - For a FALSE ALARM: describe what made the genuine activity look risky and what distinguishes it from fraud, so the team does not block this kind of customer again. Indicators must be empty.
+- Events marked "ATTEMPT HELD" were the attacker's tries after Kumbuka froze or held the wallet: no money left. Never describe them as losses. Money only left where an event says "money left the wallet".
 Only use facts in the input. All data is synthetic.`;

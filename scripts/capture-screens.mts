@@ -39,6 +39,8 @@ const SHOTS: Shot[] = [
       r3: "css:main table tbody tr:nth-child(3)",
       r5: "css:main table tbody tr:nth-child(5)",
       r7: "css:main table tbody tr:nth-child(7)",
+      repeats: "css:main table:has(caption)",
+      rall: "css:main table:has(caption) tbody tr:last-child",
       strips: "How far ahead of the money",
       lookalikes: "Eight look-alikes",
       how: "Four agents, one memory",
@@ -57,8 +59,8 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    name: "case-a6",
-    path: "/cases/A6",
+    name: "case-a2",
+    path: "/cases/A2",
     anchors: {
       top: "css:main h1",
       outcome: "css:main section.grid",
@@ -66,6 +68,7 @@ const SHOTS: Shot[] = [
       alone: "css:main section.grid > :nth-child(2)",
       steps: "Step by step",
       s1: "css:main ol.divide-y > li:nth-child(1)",
+      s2: "css:main ol.divide-y > li:nth-child(2)",
       s5: "css:main ol.divide-y > li:nth-child(5)",
       trace: "Decision traces",
       trace1: "css:main details[open]",
@@ -75,7 +78,6 @@ const SHOTS: Shot[] = [
       evidence: "Evidence it cited",
       report: "Incident report saved",
       isolated: "Decisions · isolated agents",
-      allow: "D22",
     },
   },
   {
@@ -92,7 +94,18 @@ const SHOTS: Shot[] = [
       gap1: "css:main section:last-of-type .grid > :nth-child(1)",
     },
   },
-  { name: "method", path: "/method", anchors: { meko: "Every part of Meko", mekotable: "css:main table", limits: "Limits, plainly" } },
+  {
+    name: "method",
+    path: "/method",
+    anchors: {
+      meko: "Every part of Meko",
+      mekotable: "css:main table",
+      inside: "Inside Meko: the run",
+      mtrace: "css:main figure:nth-of-type(1)",
+      mknow: "css:main figure:nth-of-type(2)",
+      limits: "Limits, plainly",
+    },
+  },
 ];
 
 /** Runs in the page: for each anchor, the box (CSS px, page coordinates) of the section holding its text or selector. */

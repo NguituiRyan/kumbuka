@@ -4,7 +4,8 @@
 
 Fraud agents that share memory in Meko to catch SIM-swap takeovers of mobile-money wallets. Entry to ContextCon:
 Remember Everything (YugabyteDB, HackerEarth), Challenge 3. Hard deadline Sun 17 Jan 2027, 20:30 Nairobi.
-Facts and sources: `FACTS.md`. Submission drafts: `SUBMISSION.md`. Ryan's to-dos: `CHECKLIST.md`.
+Submission drafts: `SUBMISSION.md`. Rule research, idea notes and Ryan's to-dos live in `notes/` (local only,
+git-ignored: `FACTS.md`, `IDEAS.md`, `CHECKLIST.md`).
 
 ## Stack
 Next.js 16 (App Router, Cache Components) + Tailwind 4 dashboard; engine in TypeScript run with tsx; Meko Cloud over MCP

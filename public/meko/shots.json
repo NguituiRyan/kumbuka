@@ -1,0 +1,51 @@
+{
+  "run": "shared-20261221T1827",
+  "story": {
+    "decision": "D5",
+    "subscriber": "SUB-024"
+  },
+  "shots": [
+    {
+      "name": "trace",
+      "title": "Meko's decision trace for D5 (SUB-024)",
+      "caption": "The case agent's BLOCK on SUB-024, as Meko recorded it: the search it made, the memories it saw, the action and the reasoning.",
+      "width": 2160,
+      "height": 2550
+    },
+    {
+      "name": "knowledge",
+      "title": "Knowledge and Collective Memory",
+      "caption": "The playbooks in the knowledge base, and the learning agent promoting each confirmed lesson to Collective Memory.",
+      "width": 2160,
+      "height": 1950
+    },
+    {
+      "name": "patterns-overview",
+      "title": "The patterns datapack",
+      "caption": "Confirmed attacker patterns promoted to Collective Memory, the four playbooks, and Meko's own measure of the context it saved per search.",
+      "width": 2160,
+      "height": 1350
+    },
+    {
+      "name": "signals-overview",
+      "title": "The signals datapack",
+      "caption": "The sentinels' shared signals, one conversation per wallet case, the incident reports, and the searches the agents made.",
+      "width": 2160,
+      "height": 1350
+    },
+    {
+      "name": "artifacts",
+      "title": "Incident reports as artifacts",
+      "caption": "Every step-up or block saved an incident report for the analyst (artifact_put).",
+      "width": 2160,
+      "height": 1350
+    },
+    {
+      "name": "gaps",
+      "title": "Context Gaps, taught",
+      "caption": "After the analyst's review, nothing is left open. The run raised 2 gaps: 2 closed when the analyst asked them again (Meko no longer listed them as open).",
+      "width": 2160,
+      "height": 1350
+    }
+  ]
+}

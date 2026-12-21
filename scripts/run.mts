@@ -22,6 +22,7 @@ import { openLedger } from "../src/lib/engine/ledger";
 import { askClaude } from "../src/lib/engine/llm";
 import { devAsk } from "../src/lib/engine/dev-ask";
 import { runDetection } from "../src/lib/engine/run";
+import { teachGaps } from "../src/lib/engine/teach";
 import { loadEnv } from "./load-env";
 
 const { values } = parseArgs({
@@ -35,6 +36,11 @@ const { values } = parseArgs({
     "allow-reuse": { type: "boolean", default: false },
     env: { type: "string" },
     id: { type: "string" },
+    /** where the bundle goes (default public/runs); repeat runs use public/runs/repeats */
+    out: { type: "string" },
+    /** datapack ids for this run, over the env file's (each repeat needs its own empty pair) */
+    signals: { type: "string" },
+    patterns: { type: "string" },
   },
 });
 loadEnv(values.env);
@@ -53,18 +59,21 @@ const playbooks = readdirSync(join(root, "knowledge"))
 const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 13);
 const runId = values.id ?? `${dev ? "dev-" : standInModel ? "wiring-" : ""}${mode}-${stamp}`;
 const mekoCalls: MekoCall[] = [];
+/** set once the run is over: the analyst review's Meko calls are counted apart from the run's */
+let reviewCalls: MekoCall[] | undefined;
 
 let store: ContextStore | undefined;
+let meko: MekoClient | undefined;
 if (mode === "shared") {
   if (dev) store = new DevStore(playbooks);
   else {
-    const meko = new MekoClient({
+    meko = new MekoClient({
       apiKey: process.env.MEKO_API_KEY ?? "",
       url: process.env.MEKO_MCP_URL,
-      onCall: (c) => mekoCalls.push(c),
+      onCall: (c) => (reviewCalls ? reviewCalls.push(c) : mekoCalls.push(c)),
     });
-    const signals = process.env.KUMBUKA_SIGNALS_DATAPACK;
-    const patterns = process.env.KUMBUKA_PATTERNS_DATAPACK;
+    const signals = values.signals ?? process.env.KUMBUKA_SIGNALS_DATAPACK;
+    const patterns = values.patterns ?? process.env.KUMBUKA_PATTERNS_DATAPACK;
     if (!signals || !patterns) throw new Error("Set KUMBUKA_SIGNALS_DATAPACK and KUMBUKA_PATTERNS_DATAPACK (run scripts/setup-meko.mts first)");
     // A run must start from empty memory: an earlier run's signals and promoted lessons would help it and inflate its score.
     const admin = await meko.createConversation({ agentId: "kumbuka-setup", sessionKey: "kumbuka-setup-admin", title: "Kumbuka setup" });
@@ -103,7 +112,19 @@ const bundle = await runDetection({
 if (standInModel) bundle.model = "dev-rules";
 await ledger.close();
 
-const outDir = join(root, standInModel ? "runs-dev" : "public/runs");
+// After the run: the analyst answers Meko's open Context Gaps with the confirmed outcomes (Teach). Open-source Meko
+// serves Teach over REST; on Meko Cloud this step is skipped.
+if (meko && store?.kind === "meko-local" && bundle.datapacks && !standInModel) {
+  reviewCalls = [];
+  console.log("\nanalyst review of Meko's Context Gaps:");
+  const items = await teachGaps({ meko, runId, datapacks: bundle.datapacks, learnings: bundle.learnings, known: bundle.contextGaps, log: (l) => console.log(l) }).catch((e) => {
+    console.log(`  (skipped: ${e instanceof Error ? e.message : e})`);
+    return undefined;
+  });
+  if (items) bundle.gapsTaught = { at: new Date().toISOString(), items, mekoCalls: reviewCalls.length, failedCalls: reviewCalls.filter((c) => !c.ok).length };
+}
+
+const outDir = join(root, standInModel ? "runs-dev" : (values.out ?? "public/runs"));
 mkdirSync(outDir, { recursive: true });
 writeFileSync(join(outDir, `${runId}.json`), JSON.stringify(bundle));
 const s = bundle.score!;

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CaseStrip, StripLegend } from "@/components/case-strip";
 import { kes, NoRuns, Outcome, Panel, SectionTitle, TextLink } from "@/components/ui";
 import type { RunBundle } from "@/lib/engine/bundle";
-import { answerKey, caseRunView, caseSteps, dataset, recalledLearnings, runs } from "@/lib/runs";
+import { allRuns, answerKey, caseRunView, caseSteps, dataset, recalledLearnings, returningCrewBlocks, runs } from "@/lib/runs";
 
 function recallCount(run?: RunBundle) {
   if (!run) return 0;
@@ -56,11 +56,12 @@ export default function Home() {
           <TextLink href="/method">How the test works</TextLink>
         </SectionTitle>
         {shared || isolated ? <Comparison shared={shared} isolated={isolated} recalls={recallCount(shared)} standIn={standIn} /> : <NoRuns />}
+        {!standIn && <Repeats />}
       </section>
 
       {/* ---------------- attacks ---------------- */}
       <section>
-        <SectionTitle kicker="The ten attacks" title="How far ahead of the money did Kumbuka act?">
+        <SectionTitle kicker="The ten attacks" title="How far ahead of the money did the agents act?">
           Each square is one step of an attack, in order. Hover or tap a square for the event. Open a case for every decision,
           the memory it recalled and the incident report.
         </SectionTitle>
@@ -175,6 +176,12 @@ function usd(n: number) {
 }
 
 function Comparison({ shared, isolated, recalls, standIn }: { shared?: RunBundle; isolated?: RunBundle; recalls: number; standIn: boolean }) {
+  const crew = (b?: RunBundle) => {
+    if (!b?.score) return undefined;
+    const r = returningCrewBlocks(b);
+    return `${r.blocked} of ${r.of}${r.meanRisk != null ? ` · risk ${r.meanRisk}` : ""}`;
+  };
+  const crewIds = shared ? returningCrewBlocks(shared).cases.join(", ") : "";
   const rows: { label: string; note?: string; s?: string; i?: string }[] = [
     {
       label: "Attacks stopped before any money moved",
@@ -198,10 +205,22 @@ function Comparison({ shared, isolated, recalls, standIn }: { shared?: RunBundle
       i: isolated?.score?.avgStepsEarly != null ? isolated.score.avgStepsEarly.toFixed(1) : undefined,
     },
     {
+      label: "Returning crews blocked outright",
+      note: `The attacks that reuse an earlier attack's shop or phone (${crewIds}): first action a block, not a hold for verification. Mean risk score at that action.`,
+      s: crew(shared),
+      i: crew(isolated),
+    },
+    {
       label: "Genuine customers blocked",
       note: "Wallets that were not attacked",
       s: shared?.score ? String(shared.score.genuineWalletsBlocked) : undefined,
       i: isolated?.score ? String(isolated.score.genuineWalletsBlocked) : undefined,
+    },
+    {
+      label: "Genuine customers asked to verify",
+      note: "Step-ups on wallets that were not attacked",
+      s: shared?.score ? String(shared.score.genuineWalletsSteppedUp) : undefined,
+      i: isolated?.score ? String(isolated.score.genuineWalletsSteppedUp) : undefined,
     },
     {
       label: "Decisions that recalled an earlier case",
@@ -260,6 +279,71 @@ function Comparison({ shared, isolated, recalls, standIn }: { shared?: RunBundle
             · <a className="underline" href={`/runs/${isolated.id}.json`}>{isolated.id}.json</a>
           </>
         )}
+      </p>
+    </div>
+  );
+}
+
+/** The published pair and the repeats made after it: the same code and data, run again, so one lucky run can't carry the result. */
+function Repeats() {
+  const all = allRuns();
+  const n = Math.max(all.shared.length, all.isolated.length);
+  if (n < 2) return null;
+  const cell = (b?: RunBundle) =>
+    b?.score ? (
+      <>
+        {b.score.stoppedBeforeLoss}/{b.score.attacks} stopped · {kes(b.score.kesLost)} lost · {returningCrewBlocks(b).blocked}/
+        {returningCrewBlocks(b).of} returning crews blocked outright · {b.score.genuineWalletsBlocked} genuine blocked ·{" "}
+        {b.score.genuineWalletsSteppedUp} asked to verify
+      </>
+    ) : (
+      "–"
+    );
+  const sum = (bs: RunBundle[]) => {
+    const sc = bs.map((b) => b.score).filter((x) => !!x);
+    if (!sc.length) return "–";
+    const t = (f: (x: NonNullable<RunBundle["score"]>) => number) => sc.reduce((a, x) => a + f(x), 0);
+    const crews = bs.filter((b) => b.score).map((b) => returningCrewBlocks(b));
+    return `${t((x) => x.stoppedBeforeLoss)}/${t((x) => x.attacks)} stopped · ${kes(t((x) => x.kesLost))} lost · ${crews.reduce((a, c) => a + c.blocked, 0)}/${crews.reduce((a, c) => a + c.of, 0)} returning crews blocked outright · ${t((x) => x.genuineWalletsBlocked)} genuine blocked · ${t((x) => x.genuineWalletsSteppedUp)} asked to verify`;
+  };
+  return (
+    <div className="mt-4 overflow-x-auto rounded-xl border border-line">
+      <table className="w-full min-w-[36rem] text-left text-sm">
+        <caption className="border-b border-line bg-panel px-3 py-2 text-left text-xs text-muted sm:px-5">
+          The same test, run {n} times. Run 1 is the pair above; the others are repeats with the same code, data and model, each
+          shared run on new, empty datapacks. The model is not deterministic, so the runs differ.
+        </caption>
+        <thead>
+          <tr className="border-b border-line bg-panel text-xs text-muted">
+            <th className="px-3 py-2 font-medium sm:px-5">Run</th>
+            <th className="bg-accent/10 px-3 py-2 font-medium text-accent sm:px-5">Shared memory</th>
+            <th className="px-3 py-2 font-medium sm:px-5">Isolated agents</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {Array.from({ length: n }, (_, k) => (
+            <tr key={k} className="bg-panel/40">
+              <th scope="row" className="px-3 py-2 font-normal text-muted sm:px-5">
+                {k === 0 ? "1 (above)" : k + 1}
+              </th>
+              <td className="bg-accent/5 px-3 py-2 tabular-nums sm:px-5">{cell(all.shared[k])}</td>
+              <td className="px-3 py-2 tabular-nums text-muted sm:px-5">{cell(all.isolated[k])}</td>
+            </tr>
+          ))}
+          <tr className="bg-panel">
+            <th scope="row" className="px-3 py-2 font-medium sm:px-5">
+              All runs
+            </th>
+            <td className="bg-accent/10 px-3 py-2 font-semibold tabular-nums sm:px-5">{sum(all.shared)}</td>
+            <td className="px-3 py-2 font-medium tabular-nums text-muted sm:px-5">{sum(all.isolated)}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p className="border-t border-line bg-panel px-3 py-2 text-xs text-faint sm:px-5">
+        Not counted: the first pair (21 Dec, 17:34), run before a fix to how the learning agent words its lessons. There shared
+        memory stopped 10 of 10 and the agents working alone stopped 9, losing KES 31,000 on A6. The isolated agents&apos; code
+        has not changed since, so that loss is part of the baseline&apos;s normal spread. Both files are in{" "}
+        <code className="font-mono">public/runs/earlier/</code>.
       </p>
     </div>
   );
