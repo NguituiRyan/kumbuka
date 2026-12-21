@@ -5,8 +5,7 @@ edit after publishing until the deadline (Sun 17 Jan 2027, 20:30 Nairobi).
 
 The results below come from the real runs published in `public/runs/` (`shared-20261221T1827.json` and
 `isolated-20261221T1827.json`, plus two repeats of each in `public/runs/repeats/`; Claude Haiku 5.5 against open-source
-Meko, 21 Dec 2026) and match the results page. The one remaining **FILL** marker is the YouTube link: the coordinator
-uploads the final video below (Public) and pastes the link in.
+Meko, 21 Dec 2026) and match the results page. The YouTube link is filled in below.
 
 ---
 
