@@ -33,7 +33,7 @@ export interface ContextStore {
   trackTokens(a: { pack: Pack; conversationId: string; name: string; model: string; inputTokens: number; outputTokens: number }): Promise<void>;
   putArtifact(a: { pack: Pack; conversationId: string; agent: string; filename: string; markdown: string }): Promise<string | undefined>;
   promote(a: { pack: Pack; conversationId: string; agent: string; memoryIds: string[] }): Promise<boolean>;
-  /** Meko's self-learning report: searches that came back thin (Cloud only). */
+  /** Meko's Context Gaps report: searches that came back empty or weak (Cloud over MCP, open source over REST). */
   gaps?(): Promise<{ pack: Pack; report: unknown }[]>;
 }
 
@@ -49,10 +49,12 @@ export class MekoStore implements ContextStore {
   }
 
   async gaps() {
-    if (this.kind !== "meko-cloud") return [];
     const out: { pack: Pack; report: unknown }[] = [];
     for (const pack of Object.keys(this.datapackIds) as Pack[]) {
-      const report = await this.meko.shortfalls(this.datapackIds[pack]).catch((e: Error) => ({ error: e.message }));
+      const id = this.datapackIds[pack];
+      const report = await (this.kind === "meko-cloud" ? this.meko.shortfalls(id) : this.meko.localQuestions(id)).catch(
+        (e: Error) => ({ error: e.message }),
+      );
       out.push({ pack, report });
     }
     return out;

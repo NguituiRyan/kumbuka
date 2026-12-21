@@ -155,7 +155,8 @@ export class MekoClient {
 
   // ---------------- conversations & traces ----------------
 
-  async createConversation(a: { datapackId: string; agentId: string; sessionKey: string; title: string; metadata?: Json }) {
+  /** `datapackId` left out means the account's default datapack (used to get a conversation id for admin calls). */
+  async createConversation(a: { datapackId?: string; agentId: string; sessionKey: string; title: string; metadata?: Json }) {
     const r = await this.call<Json>("conversation_create", {
       datapack_id: a.datapackId,
       agent_id: a.agentId,
@@ -344,10 +345,31 @@ export class MekoClient {
     return String(r.state ?? r.status ?? "unknown");
   }
 
-  // ---------------- self-learning (Cloud) ----------------
+  // ---------------- self-learning ----------------
 
+  /** Meko Cloud's Context Gaps over MCP. */
   async shortfalls(datapackId: string, conversationId?: string) {
     return this.call<Json>("selflearning_shortfalls", { datapack_id: datapackId, conversation_id: conversationId });
+  }
+
+  /** Open-source Meko's Context Gaps, which it serves over REST rather than MCP: searches that came back empty or weak. */
+  async localQuestions(datapackId: string) {
+    const started = Date.now();
+    const base = this.url.replace(/\/mcp\/?$/, "");
+    const record = (ok: boolean, error?: string) =>
+      this.opts.onCall?.({ tool: "context_gaps (REST)", datapack: datapackId, ms: Date.now() - started, ok, error, at: new Date(started).toISOString() });
+    try {
+      const res = await fetch(`${base}/api/v1/datapacks/${encodeURIComponent(datapackId)}/questions?state=all`, {
+        headers: { Authorization: `Bearer ${this.opts.apiKey}`, "User-Agent": USER_AGENT },
+      });
+      if (!res.ok) throw new MekoError(`context gaps: HTTP ${res.status} ${(await res.text().catch(() => "")).slice(0, 200)}`);
+      const body = (await res.json()) as Json;
+      record(true);
+      return ((body.data as Json | undefined) ?? body) as Json; // REST replies are wrapped in {data}
+    } catch (e) {
+      record(false, e instanceof Error ? e.message.slice(0, 300) : String(e));
+      throw e;
+    }
   }
 }
 
@@ -390,11 +412,12 @@ function pickScore(it: Json): number | undefined {
 function toHit(source: ContextHit["source"], it: Json): ContextHit | null {
   const text = pickText(it);
   if (!text) return null;
+  // `metadata_filters` is where a knowledge-base hit that was a promoted memory keeps that memory's id.
   let metadata: Json | undefined;
-  if (it.metadata && typeof it.metadata === "object") metadata = it.metadata as Json;
-  else if (typeof it.metadata === "string") {
-    const m = unwrap(it.metadata);
-    if (m && typeof m === "object") metadata = m as Json;
+  for (const key of ["metadata", "metadata_filters"]) {
+    const v = it[key];
+    const m = typeof v === "string" ? unwrap(v) : v;
+    if (m && typeof m === "object" && !Array.isArray(m) && Object.keys(m).length) metadata = { ...metadata, ...(m as Json) };
   }
   return {
     source,

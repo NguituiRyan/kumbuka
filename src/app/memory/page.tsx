@@ -177,20 +177,63 @@ export default function MemoryPage() {
         <section>
           <h2 className="mb-1 text-xl font-semibold">Context gaps Meko found</h2>
           <p className="mb-4 text-sm text-muted">
-            Meko&apos;s self-learning report (<code className="font-mono text-xs">selflearning_shortfalls</code>), read at the end of
-            the run: the questions the agents asked that memory and the playbooks could not answer well.
+            Meko&apos;s Context Gaps report (
+            {shared.contextStore === "meko-cloud" ? (
+              <code className="font-mono text-xs">selflearning_shortfalls</code>
+            ) : (
+              <code className="font-mono text-xs">GET /api/v1/datapacks/:id/questions</code>
+            )}
+            ), read at the end of the run: the questions the agents asked that memory and the playbooks could not answer well.
           </p>
           <div className="grid gap-3 md:grid-cols-2">
             {shared.contextGaps.map((g) => (
               <Panel key={g.pack} className="p-4">
                 <p className="text-xs font-medium uppercase tracking-[0.12em] text-faint">kumbuka-{g.pack}</p>
-                <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-muted">
-                  {JSON.stringify(g.report, null, 2).slice(0, 4000)}
-                </pre>
+                <GapReport report={g.report} />
               </Panel>
             ))}
           </div>
         </section>
+      )}
+    </div>
+  );
+}
+
+interface GapQuestion {
+  key?: string;
+  query?: string;
+  quality?: string;
+  asks?: number;
+  top_score?: number;
+}
+
+/** Open-source Meko's report is {searches, open: {empty, weak}, questions}; anything else is shown as it came. */
+function GapReport({ report }: { report: unknown }) {
+  const r = report as { searches?: number; open?: { empty?: number; weak?: number }; questions?: GapQuestion[] } | null;
+  if (!r || !Array.isArray(r.questions)) {
+    return (
+      <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-muted">
+        {JSON.stringify(report, null, 2).slice(0, 4000)}
+      </pre>
+    );
+  }
+  return (
+    <div className="mt-2 text-sm">
+      <p className="text-muted">
+        {r.searches ?? "?"} searches · {r.open?.empty ?? 0} found nothing · {r.open?.weak ?? 0} found only weak matches
+      </p>
+      {r.questions.length === 0 ? (
+        <p className="mt-2 text-faint">No gaps: every search returned relevant context.</p>
+      ) : (
+        <ul className="mt-2 space-y-1.5">
+          {r.questions.slice(0, 12).map((q, i) => (
+            <li key={q.key ?? i} className="text-muted">
+              <span className="font-mono text-[11px] text-faint">{q.quality || "gap"} · asked {q.asks ?? 1}×</span>
+              <br />
+              {q.query}
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

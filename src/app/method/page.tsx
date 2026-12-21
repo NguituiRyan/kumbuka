@@ -164,7 +164,10 @@ cp .env.example .env                       # add MEKO_API_KEY and ANTHROPIC_API_
 npx tsx scripts/setup-meko.mts            # two datapacks + playbooks
 npx tsx scripts/run.mts --mode isolated
 npx tsx scripts/run.mts --mode shared
-npm run dev`}</pre>
+npm run dev
+
+# no Meko account? run open-source Meko (curl -fsSL https://mekodata.ai/install.sh | sh)
+# and pass --env .env.meko-local with MEKO_MCP_URL=http://127.0.0.1:7777/mcp`}</pre>
         </Panel>
         <p className="mt-2 text-sm text-muted">
           Full steps are in the README. <TextLink href="/cases">Browse the cases</TextLink>

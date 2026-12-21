@@ -52,6 +52,37 @@ Stand-in bundles go to `runs-dev/` (git-ignored). They only appear in the dashbo
 `KUMBUKA_DEV_RUNS=1` in `.env.development.local`, under a warning banner, and never in a production build. They are a
 wiring test, not results.
 
+### Against real Meko, without an account (open-source Meko)
+
+Meko is also open source (Apache 2.0, [github.com/yugabyte/meko](https://github.com/yugabyte/meko)) and runs on Linux,
+macOS or WSL with no account. Kumbuka's whole Meko pipeline runs against it unchanged:
+
+```bash
+curl -fsSL https://mekodata.ai/install.sh | sh        # in Linux / macOS / WSL; serves http://127.0.0.1:7777/mcp
+meko token                                            # the client token
+```
+
+Put the address and the token in `.env.meko-local` (git-ignored):
+
+```bash
+MEKO_MCP_URL=http://127.0.0.1:7777/mcp
+MEKO_API_KEY=<the output of meko token>
+```
+
+Then pass `--env .env.meko-local` to any script:
+
+```bash
+npx tsx scripts/setup-meko.mts --env .env.meko-local                       # datapacks + playbooks; add the ids it prints
+npx tsx scripts/run.mts --mode shared --stand-in-model --env .env.meko-local   # real Meko, rule stand-ins for Claude
+npx tsx scripts/meko-tools.mts --env .env.meko-local                        # the tools this Meko offers
+```
+
+`--stand-in-model` keeps the rule stand-ins in place of Claude, so this needs no model key either. Its bundles still go to
+`runs-dev/` and never count as results. Drop the flag and add a model key for a real run. What differs from Meko Cloud:
+open-source Meko keeps its data in SQLite with sqlite-vec and embeds with all-MiniLM-L6-v2. It has no
+`track_token_usage`, so Kumbuka skips it. It serves Context Gaps over REST (`GET /api/v1/datapacks/:id/questions`)
+instead of `selflearning_shortfalls`, and Kumbuka reads whichever one is there.
+
 ---
 
 ## Reproduce the real runs (keys needed)
@@ -65,14 +96,19 @@ wiring test, not results.
    ```bash
    npm run setup:meko          # prints KUMBUKA_SIGNALS_DATAPACK / KUMBUKA_PATTERNS_DATAPACK for .env
    ```
+   Every scored run needs empty datapacks: an earlier run's signals and promoted lessons would help it and inflate its
+   score. `run.mts` checks with `datapack_describe` and refuses datapacks that already hold memory.
+   `npm run setup:meko -- --fresh` makes a new empty pair.
 3. **The two runs:**
    ```bash
    npm run run:isolated        # agents alone: no Meko, playbooks pasted into prompts
    npm run run:shared          # Kumbuka: shared memory, case agent, learning loop
    ```
    Each writes `public/runs/<id>.json` and prints the score per case. The dashboard picks the newest run of each mode.
-   A shared run makes roughly 110 memory writes, 50 searches and 40 conversation turns in Meko; memory writes take about
-   10 seconds each on Meko Cloud, so expect a run to take a while. Model cost is about USD 0.10 per run.
+   A shared run makes about 170 Meko calls. In a wiring run against open-source Meko these were 87 memory writes,
+   22 searches, 22 conversation turns, 14 conversations, 11 promotions and 11 artifacts. With Claude deciding, the counts
+   move with its decisions. Memory writes take about 10 seconds each on Meko Cloud, so expect a run to take a while.
+   Model cost is about USD 0.10 per run.
 4. **Regenerate the data (optional):** `npm run data` rebuilds `data/dataset.json` and `data/answer-key.json` from seed
    20261221. Same seed, same events.
 
@@ -135,7 +171,7 @@ alone from its own channel, with the playbooks pasted into its prompt, no shared
 |------|------------|-----------|
 | Conversations | each case is a conversation; each decision a turn | `conversation_create`, `conversation_add_message` |
 | Memory | sentinels share signals; the case agent recalls them | `memory_add`, `context_search` |
-| Learning | confirmed patterns promoted; Context Gaps read back | `memory_promote`, `selflearning_shortfalls` |
+| Learning | confirmed patterns promoted; Context Gaps read back | `memory_promote`, `selflearning_shortfalls` (open-source Meko: REST `/datapacks/:id/questions`) |
 | Knowledge | four fraud playbooks in the patterns knowledge base | `knowledgebase_upload_document`, `context_search` |
 | Artifacts | incident report per step-up or block | `artifact_put` |
 | Decision tracing | reasoning, plan, evidence; token cost per call | `conversation_add_message`, `track_token_usage` |

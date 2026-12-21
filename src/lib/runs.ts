@@ -58,7 +58,9 @@ let runsCache: Runs | undefined;
 
 export function runs(): Runs {
   if (runsCache) return runsCache;
-  let all = listBundles(path.join(ROOT, "public", "runs")).filter((b) => b.contextStore !== "dev-stand-in");
+  // A bundle whose store or model was a rule stand-in is a wiring test, never a result, wherever it was saved.
+  const isWiringTest = (b: RunBundle) => b.contextStore === "dev-stand-in" || b.model === "dev-rules";
+  let all = listBundles(path.join(ROOT, "public", "runs")).filter((b) => !isWiringTest(b));
   let standIn = false;
   if (!all.length && devRunsAllowed()) {
     all = listBundles(path.join(ROOT, "runs-dev"));
@@ -114,6 +116,7 @@ export function recalledLearnings(run: RunBundle, d: DecisionRec): LearningRec[]
     if (r.datapack !== "patterns") continue;
     for (const h of r.hits) {
       if (h.id) ids.add(h.id);
+      if (typeof h.metadata?.memory_id === "string") ids.add(h.metadata.memory_id); // a promoted memory, found as knowledge
       texts.push(h.text);
     }
   }

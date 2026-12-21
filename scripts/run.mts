@@ -4,12 +4,15 @@
  *   npx tsx scripts/run.mts --mode shared   [--from 1 --to 14] [--label "..."]
  *   npx tsx scripts/run.mts --mode isolated
  *   npx tsx scripts/run.mts --mode shared --dev     # wiring test: no keys, rule stand-ins (never published)
+ *   npx tsx scripts/run.mts --mode shared --stand-in-model --env .env.meko-local
+ *                                                   # real Meko (here the open-source build), rule stand-ins for the
+ *                                                   # model: tests the Meko pipeline without a model key (never published)
  *
  * Needs (shared mode): MEKO_API_KEY, KUMBUKA_SIGNALS_DATAPACK, KUMBUKA_PATTERNS_DATAPACK (see scripts/setup-meko.mts)
  * Needs (both, unless --dev): ANTHROPIC_API_KEY or AI Gateway credentials.
  * Optional: KUMBUKA_PG_URL (the datapack's AMP Postgres); without it the ledger runs on PGlite.
  */
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import type { AnswerKey, Dataset } from "../src/lib/types";
@@ -19,8 +22,7 @@ import { openLedger } from "../src/lib/engine/ledger";
 import { askClaude } from "../src/lib/engine/llm";
 import { devAsk } from "../src/lib/engine/dev-ask";
 import { runDetection } from "../src/lib/engine/run";
-
-if (existsSync(".env")) process.loadEnvFile(".env");
+import { loadEnv } from "./load-env";
 
 const { values } = parseArgs({
   options: {
@@ -29,11 +31,17 @@ const { values } = parseArgs({
     to: { type: "string", default: "14" },
     label: { type: "string" },
     dev: { type: "boolean", default: false },
+    "stand-in-model": { type: "boolean", default: false },
+    "allow-reuse": { type: "boolean", default: false },
+    env: { type: "string" },
     id: { type: "string" },
   },
 });
+loadEnv(values.env);
 const mode = values.mode === "isolated" ? "isolated" : "shared";
 const dev = values.dev;
+/** Rule stand-ins answer instead of Claude. Such runs are wiring tests: they go to runs-dev/, never public/runs. */
+const standInModel = dev || values["stand-in-model"];
 const root = process.cwd();
 const dataset: Dataset = JSON.parse(readFileSync(join(root, "data/dataset.json"), "utf8"));
 const answerKey: AnswerKey = JSON.parse(readFileSync(join(root, "data/answer-key.json"), "utf8"));
@@ -43,7 +51,7 @@ const playbooks = readdirSync(join(root, "knowledge"))
   .map((f) => ({ filename: f, content: readFileSync(join(root, "knowledge", f), "utf8") }));
 
 const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 13);
-const runId = values.id ?? `${dev ? "dev-" : ""}${mode}-${stamp}`;
+const runId = values.id ?? `${dev ? "dev-" : standInModel ? "wiring-" : ""}${mode}-${stamp}`;
 const mekoCalls: MekoCall[] = [];
 
 let store: ContextStore | undefined;
@@ -58,12 +66,24 @@ if (mode === "shared") {
     const signals = process.env.KUMBUKA_SIGNALS_DATAPACK;
     const patterns = process.env.KUMBUKA_PATTERNS_DATAPACK;
     if (!signals || !patterns) throw new Error("Set KUMBUKA_SIGNALS_DATAPACK and KUMBUKA_PATTERNS_DATAPACK (run scripts/setup-meko.mts first)");
+    // A run must start from empty memory: an earlier run's signals and promoted lessons would help it and inflate its score.
+    const admin = await meko.createConversation({ agentId: "kumbuka-setup", sessionKey: "kumbuka-setup-admin", title: "Kumbuka setup" });
+    const [s, p] = await Promise.all([meko.describeDatapack(signals, admin), meko.describeDatapack(patterns, admin)]);
+    const prior = Number(s.memory_count ?? 0) + Number(p.memory_count ?? 0) + Number(p.collective_memory_count ?? 0);
+    if (prior > 0 && !values["allow-reuse"]) {
+      console.error(
+        `These datapacks already hold ${prior} memories from an earlier run. Create an empty pair with\n` +
+          `  npx tsx scripts/setup-meko.mts --fresh${values.env ? ` --env ${values.env}` : ""}\n` +
+          `and put the new ids in ${values.env ?? ".env"} (or pass --allow-reuse for a test that does not count).`,
+      );
+      process.exit(1);
+    }
     store = new MekoStore(meko, { signals, patterns }, runId);
   }
 }
 
 const ledger = await openLedger();
-console.log(`run ${runId}: mode=${mode} store=${store?.kind ?? "none"} ledger=${ledger.kind} model=${dev ? "dev-rules" : "claude"}`);
+console.log(`run ${runId}: mode=${mode} store=${store?.kind ?? "none"} ledger=${ledger.kind} model=${standInModel ? "dev-rules" : "claude"}`);
 const t0 = Date.now();
 const bundle = await runDetection({
   runId,
@@ -73,17 +93,17 @@ const bundle = await runDetection({
   answerKey,
   ledger,
   store,
-  ask: dev ? devAsk : askClaude,
+  ask: standInModel ? devAsk : askClaude,
   playbooks,
   fromDay: Number(values.from),
   toDay: Number(values.to),
   mekoCalls,
   log: (l) => console.log(l),
 });
-if (dev) bundle.model = "dev-rules";
+if (standInModel) bundle.model = "dev-rules";
 await ledger.close();
 
-const outDir = join(root, dev ? "runs-dev" : "public/runs");
+const outDir = join(root, standInModel ? "runs-dev" : "public/runs");
 mkdirSync(outDir, { recursive: true });
 writeFileSync(join(outDir, `${runId}.json`), JSON.stringify(bundle));
 const s = bundle.score!;
