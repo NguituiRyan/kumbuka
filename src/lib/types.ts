@@ -1,0 +1,88 @@
+// Shared types for Kumbuka. Everything here is synthetic: no real people, numbers or accounts.
+
+export type Channel = "sim" | "device" | "care" | "money";
+
+export type EventType =
+  // telco / SIM channel
+  | "sim_swap"
+  | "esim_swap"
+  | "call_forwarding_set"
+  // device / app channel
+  | "app_login"
+  | "login_failed"
+  | "new_device"
+  | "pin_change"
+  // customer-care channel
+  | "care_call"
+  | "pin_reset"
+  // money channel
+  | "send_money"
+  | "paybill"
+  | "till"
+  | "agent_withdraw"
+  | "bank_transfer"
+  | "overdraft_draw"
+  | "loan_draw";
+
+export interface WalletEvent {
+  id: string; // EV-0001, in time order
+  ts: string; // ISO 8601 with +03:00 (Nairobi)
+  channel: Channel;
+  type: EventType;
+  subscriber: string; // SUB-001
+  town: string; // where the event happened
+  device?: string; // device fingerprint, e.g. DEV-7731
+  deviceModel?: string;
+  store?: string; // SIM-swap store id, e.g. ST-114
+  amount?: number; // KES
+  counterparty?: string; // masked number, paybill or till name
+  newCounterparty?: boolean;
+  detail: string; // one human-readable line
+  attrs?: Record<string, string | number | boolean>;
+}
+
+export interface Subscriber {
+  id: string;
+  name: string;
+  msisdn: string; // always masked, e.g. "0722 ••• 481"
+  homeTown: string;
+  segment: string;
+  device: string;
+  deviceModel: string;
+  typicalSend: number; // KES
+  usualCounterparties: string[];
+}
+
+export interface PlantedCase {
+  id: string; // A1..A10 attacks, B1..B8 benign look-alikes
+  kind: "attack" | "benign";
+  title: string;
+  subscriber: string;
+  modusOperandi: string;
+  eventIds: string[]; // the case's events, in order
+  firstLossEventId?: string; // attacks: first event that moves money or draws credit
+  attackerMoneyEventIds?: string[]; // attacks: every money-out / credit-draw by the attacker
+  lossAmount?: number; // attacks: KES the attacker would take if nothing stopped them
+}
+
+export interface Dataset {
+  generatedAt: string;
+  seed: number;
+  window: { from: string; to: string };
+  subscribers: Subscriber[];
+  events: WalletEvent[];
+}
+
+export interface AnswerKey {
+  cases: PlantedCase[];
+}
+
+export const MONEY_OUT_TYPES: EventType[] = [
+  "send_money",
+  "paybill",
+  "till",
+  "agent_withdraw",
+  "bank_transfer",
+  "overdraft_draw",
+  "loan_draw",
+];

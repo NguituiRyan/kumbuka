@@ -14,3 +14,8 @@ coverage/
 video/renders/
 video/**/*.wav
 !video/narration/*.wav
+
+*.tsbuildinfo
+next-env.d.ts
+*.pem
+runs-dev/
