@@ -1,6 +1,6 @@
 # ContextCon submission: draft answers
 
-Drafted for Ryan to review. Nothing has been submitted. HackerEarth's "Submit Now" form asks for the fields below; you can
+**Submitted 22 Dec 2026** on HackerEarth (Challenge 3: Remember the Attacker) by the coordinator from Ryan's account; editable until the deadline. HackerEarth's "Submit Now" form asks for the fields below; you can
 edit after publishing until the deadline (Sun 17 Jan 2027, 20:30 Nairobi).
 
 The results below come from the real runs published in `public/runs/` (`shared-20261221T1827.json` and
@@ -107,7 +107,7 @@ Next.js 16, TypeScript, Tailwind CSS 4, Vercel, HyperFrames with Kokoro TTS (vid
 
 ## Video URL (under 5 minutes)
 
-FILL: YouTube link, uploaded as Public by the coordinator. Final file (v2, ready to upload):
+https://youtu.be/-hgZmXNpRFE (Public on the Nguitui channel, 22 Dec 2026; uploaded as a 720p, 9.6 MB two-pass re-encode of the final file).
 `video/demo/renders/kumbuka-demo.mp4` in the project folder (2:59, 1920x1080, 30 fps, H.264 + AAC; kept out of the
 repo). Script: `video/SCRIPT.md`. Narration: local Kokoro voice `af_heart`.
 
