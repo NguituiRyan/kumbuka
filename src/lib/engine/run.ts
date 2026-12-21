@@ -476,6 +476,7 @@ ${hist.map((h) => `${h.id} ${h.ts.slice(5, 16)} [${h.channel}] ${h.detail} (${h.
     mekoCalls: o.mekoCalls ?? [],
     llm,
   };
+  if (shared && store?.gaps) bundle.contextGaps = await store.gaps().catch(() => undefined);
   bundle.score = scoreRun(bundle, o.answerKey, o.dataset);
   return bundle;
 }

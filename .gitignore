@@ -19,3 +19,4 @@ video/**/*.wav
 next-env.d.ts
 *.pem
 runs-dev/
+.claude/

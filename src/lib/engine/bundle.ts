@@ -135,5 +135,7 @@ export interface RunBundle {
   learnings: LearningRec[];
   mekoCalls: MekoCall[];
   llm: { calls: number; inputTokens: number; outputTokens: number; costUsd: number };
+  /** Meko self-learning shortfalls (Context Gaps) per datapack, read at the end of a shared run on Cloud. */
+  contextGaps?: { pack: string; report: unknown }[];
   score?: Score;
 }

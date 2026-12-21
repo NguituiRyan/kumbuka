@@ -1,12 +1,16 @@
 {
-  "name": "kumbuka-scaffold",
+  "name": "kumbuka",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "data": "tsx scripts/generate-data.mts",
+    "setup:meko": "tsx scripts/setup-meko.mts",
+    "run:shared": "tsx scripts/run.mts --mode shared",
+    "run:isolated": "tsx scripts/run.mts --mode isolated"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.126",

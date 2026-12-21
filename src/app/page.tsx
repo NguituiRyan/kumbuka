@@ -1,69 +1,266 @@
-import Image from "next/image";
+import Link from "next/link";
+import { CaseStrip, StripLegend } from "@/components/case-strip";
+import { kes, NoRuns, Outcome, Panel, SectionTitle, TextLink } from "@/components/ui";
+import type { RunBundle } from "@/lib/engine/bundle";
+import { answerKey, caseRunView, caseSteps, dataset, recalledLearnings, runs } from "@/lib/runs";
+
+function recallCount(run?: RunBundle) {
+  if (!run) return 0;
+  return run.decisions.filter((d) => recalledLearnings(run, d).length > 0).length;
+}
 
 export default function Home() {
+  const { shared, isolated, standIn } = runs();
+  const ds = dataset();
+  const cases = answerKey().cases;
+  const attacks = cases.filter((c) => c.kind === "attack");
+  const benign = cases.filter((c) => c.kind === "benign");
+  const atRisk = attacks.reduce((n, c) => n + (c.lossAmount ?? 0), 0);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
+    <div className="space-y-20">
+      {/* ---------------- hero ---------------- */}
+      <section className="max-w-3xl">
+        <p className="mb-3 text-xs font-medium uppercase tracking-[0.14em] text-accent">ContextCon · Challenge 3: Remember the attacker</p>
+        <h1 className="text-4xl font-semibold leading-[1.08] tracking-tight sm:text-6xl">
+          Fraud agents that <span className="text-accent">remember</span> the attacker.
+        </h1>
+        <p className="mt-5 text-lg leading-relaxed text-muted">
+          A SIM-swap takeover of a mobile-money wallet crosses four channels in under an hour: a SIM swap at a dealer shop, a
+          PIN reset through customer care, a login from a new phone, then the money goes. Each channel&apos;s fraud check
+          sees one harmless-looking step. <strong className="font-medium text-text">Kumbuka</strong> (Swahili for
+          &ldquo;remember&rdquo;) gives four agents one shared memory in Meko, so the step that looks harmless alone is
+          recognised as the second step of an attack, and every confirmed case becomes a pattern the next agent recalls.
+        </p>
+        <p className="mt-4 text-sm text-faint">
+          Why it matters: about KES 491.6 million was lost to SIM-swap fraud in Kenya in 2025, up 327% (INTERPOL African
+          Cyberthreat Assessment 2026,{" "}
           <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
+            className="underline underline-offset-2 hover:text-muted"
+            href="https://www.businessdailyafrica.com/bd/corporate/technology/how-kenyans-lost-sh491m-cryptos-via-sim-hijack-5547058"
             target="_blank"
-            rel="noopener noreferrer"
+            rel="noopener"
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
+            Business Daily
           </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          ).
+        </p>
+      </section>
+
+      {/* ---------------- results ---------------- */}
+      <section>
+        <SectionTitle kicker="Results" title="Shared memory against agents working alone">
+          The same {ds.events.length.toLocaleString()} events from {ds.subscribers.length} synthetic wallets over 14 days, with{" "}
+          {attacks.length} planted attacks ({kes(atRisk)} at stake) and {benign.length} genuine customers whose activity looks
+          like an attack. Both runs use the same model and the same four agents; only the memory differs.{" "}
+          <TextLink href="/method">How the test works</TextLink>
+        </SectionTitle>
+        {shared || isolated ? <Comparison shared={shared} isolated={isolated} recalls={recallCount(shared)} standIn={standIn} /> : <NoRuns />}
+      </section>
+
+      {/* ---------------- attacks ---------------- */}
+      <section>
+        <SectionTitle kicker="The ten attacks" title="How far ahead of the money did Kumbuka act?">
+          Each square is one step of an attack, in order. Hover or tap a square for the event. Open a case for every decision,
+          the memory it recalled and the incident report.
+        </SectionTitle>
+        <div className="mb-4">
+          <StripLegend />
         </div>
-      </main>
+        <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-panel">
+          {attacks.map((c) => {
+            const s = shared ? caseRunView(c, shared) : undefined;
+            const i = isolated ? caseRunView(c, isolated) : undefined;
+            return (
+              <Link key={c.id} href={`/cases/${c.id}`} className="block px-4 py-4 hover:bg-panel-2 sm:px-5">
+                <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <p className="font-medium">
+                    <span className="mr-2 font-mono text-sm text-faint">{c.id}</span>
+                    {c.title}
+                  </p>
+                  <p className="text-xs text-faint">{kes(c.lossAmount)} at stake</p>
+                </div>
+                {s || i ? (
+                  <div className="space-y-2">
+                    {[s, i].map((v) =>
+                      v ? (
+                        <div key={v.mode} className="grid gap-x-4 gap-y-1 sm:grid-cols-[7.5rem_1fr_14rem] sm:items-center">
+                          <p className="text-xs text-muted">{v.mode === "shared" ? "Shared memory" : "Isolated agents"}</p>
+                          <CaseStrip steps={v.steps} actedAt={v.score?.firstAction?.stepIndex} />
+                          <div className="sm:text-right">
+                            <Outcome kind="attack" stopped={v.score?.stoppedBeforeLoss} lost={v.score?.kesLost} />
+                            {v.score?.stepsEarly ? (
+                              <p className="text-xs text-faint">acted {v.score.stepsEarly} steps before the first loss</p>
+                            ) : null}
+                          </div>
+                        </div>
+                      ) : null,
+                    )}
+                  </div>
+                ) : (
+                  <CaseStrip steps={caseSteps(c)} showOutcomes={false} />
+                )}
+                <p className="mt-2 text-xs text-faint">{c.modusOperandi}</p>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ---------------- look-alikes ---------------- */}
+      <section>
+        <SectionTitle kicker="Genuine customers" title="Eight look-alikes that should be left alone">
+          A traveller who swaps a SIM out of town, a customer who forgets a PIN, a family that sends money to a new number. A
+          fraud system that blocks these is a system people switch off.
+        </SectionTitle>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {benign.map((c) => {
+            const s = shared?.score?.cases.find((x) => x.caseId === c.id);
+            const i = isolated?.score?.cases.find((x) => x.caseId === c.id);
+            return (
+              <Link key={c.id} href={`/cases/${c.id}`}>
+                <Panel className="h-full p-4 hover:bg-panel-2">
+                  <p className="font-medium">
+                    <span className="mr-2 font-mono text-sm text-faint">{c.id}</span>
+                    {c.title}
+                  </p>
+                  <p className="mt-1 text-xs text-faint">{c.modusOperandi}</p>
+                  {(s || i) && (
+                    <div className="mt-3 space-y-1 text-xs text-muted">
+                      {s && (
+                        <p className="flex flex-wrap items-center gap-2">
+                          Shared memory: <Outcome kind="benign" falseBlock={s.falseBlock} />
+                        </p>
+                      )}
+                      {i && (
+                        <p className="flex flex-wrap items-center gap-2">
+                          Isolated agents: <Outcome kind="benign" falseBlock={i.falseBlock} />
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </Panel>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ---------------- how ---------------- */}
+      <section>
+        <SectionTitle kicker="How it works" title="Four agents, one memory, a loop that learns" />
+        <div className="grid gap-3 md:grid-cols-4">
+          {[
+            ["1 · Watch", "Four sentinels each watch one channel (SIM, device, care, money) and query the Postgres ledger for facts: known devices, home town, usual payments, devices seen on other wallets."],
+            ["2 · Share", "Anything suspicious is written to Meko memory in a shared datapack, so the money agent sees what the SIM agent saw an hour ago."],
+            ["3 · Decide", "The case agent searches the shared signals, the confirmed patterns and the playbooks in Meko, then allows, asks for step-up, or blocks. Its reasoning is saved as a decision trace and an incident report."],
+            ["4 · Learn", "When an analyst confirms a case (or a victim reports a loss), the learning agent writes the pattern, promotes it to Meko's Collective Memory and adds the attacker's store, device and numbers to the ledger."],
+          ].map(([t, d]) => (
+            <Panel key={t} className="p-4">
+              <p className="font-medium text-text">{t}</p>
+              <p className="mt-2 text-sm leading-relaxed text-muted">{d}</p>
+            </Panel>
+          ))}
+        </div>
+        <p className="mt-4 text-sm text-muted">
+          <TextLink href="/memory">See what Kumbuka learned</TextLink> · <TextLink href="/method">Method and limits</TextLink>
+        </p>
+      </section>
+    </div>
+  );
+}
+
+function usd(n: number) {
+  return `$${n < 0.1 ? n.toFixed(3) : n.toFixed(2)}`;
+}
+
+function Comparison({ shared, isolated, recalls, standIn }: { shared?: RunBundle; isolated?: RunBundle; recalls: number; standIn: boolean }) {
+  const rows: { label: string; note?: string; s?: string; i?: string }[] = [
+    {
+      label: "Attacks stopped before any money moved",
+      s: shared?.score ? `${shared.score.stoppedBeforeLoss} of ${shared.score.attacks}` : undefined,
+      i: isolated?.score ? `${isolated.score.stoppedBeforeLoss} of ${isolated.score.attacks}` : undefined,
+    },
+    {
+      label: "Money protected",
+      s: shared?.score ? kes(shared.score.kesProtected) : undefined,
+      i: isolated?.score ? kes(isolated.score.kesProtected) : undefined,
+    },
+    {
+      label: "Money lost",
+      s: shared?.score ? kes(shared.score.kesLost) : undefined,
+      i: isolated?.score ? kes(isolated.score.kesLost) : undefined,
+    },
+    {
+      label: "Steps ahead of the first loss (average)",
+      note: "Across the attacks it stopped",
+      s: shared?.score?.avgStepsEarly != null ? shared.score.avgStepsEarly.toFixed(1) : undefined,
+      i: isolated?.score?.avgStepsEarly != null ? isolated.score.avgStepsEarly.toFixed(1) : undefined,
+    },
+    {
+      label: "Genuine customers blocked",
+      note: "Wallets that were not attacked",
+      s: shared?.score ? String(shared.score.genuineWalletsBlocked) : undefined,
+      i: isolated?.score ? String(isolated.score.genuineWalletsBlocked) : undefined,
+    },
+    {
+      label: "Decisions that recalled an earlier case",
+      note: "From Meko's shared memory",
+      s: shared ? String(recalls) : undefined,
+      i: isolated ? "0 (no shared memory)" : undefined,
+    },
+    {
+      label: "Model cost for the whole run",
+      s: shared ? `${usd(shared.llm.costUsd)} · ${shared.llm.calls} calls` : undefined,
+      i: isolated ? `${usd(isolated.llm.costUsd)} · ${isolated.llm.calls} calls` : undefined,
+    },
+  ];
+  return (
+    <div className="overflow-hidden rounded-xl border border-line">
+      <table className="w-full text-left text-sm">
+        <thead>
+          <tr className="border-b border-line bg-panel text-xs text-muted">
+            <th className="px-3 py-3 font-medium sm:px-5" scope="col">
+              Measure
+            </th>
+            <th className="bg-accent/10 px-3 py-3 font-medium text-accent sm:px-5" scope="col">
+              Kumbuka (shared memory)
+            </th>
+            <th className="px-3 py-3 font-medium sm:px-5" scope="col">
+              Isolated agents
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {rows.map((r) => (
+            <tr key={r.label} className="bg-panel/40">
+              <th scope="row" className="px-3 py-3 align-top font-normal text-muted sm:px-5">
+                {r.label}
+                {r.note && <span className="block text-xs text-faint">{r.note}</span>}
+              </th>
+              <td className="bg-accent/5 px-3 py-3 align-top text-base font-semibold tabular-nums text-text sm:px-5 sm:text-lg">
+                {r.s ?? "–"}
+              </td>
+              <td className="px-3 py-3 align-top tabular-nums text-muted sm:px-5 sm:text-base">{r.i ?? "–"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="border-t border-line bg-panel px-3 py-2 text-xs text-faint sm:px-5">
+        Model: {shared?.model ?? isolated?.model} · context: {shared?.contextStore ?? "–"} · ledger: {shared?.ledger ?? isolated?.ledger}
+        {!standIn && shared && (
+          <>
+            {" "}
+            · raw run: <a className="underline" href={`/runs/${shared.id}.json`}>{shared.id}.json</a>
+          </>
+        )}
+        {!standIn && isolated && (
+          <>
+            {" "}
+            · <a className="underline" href={`/runs/${isolated.id}.json`}>{isolated.id}.json</a>
+          </>
+        )}
+      </p>
     </div>
   );
 }

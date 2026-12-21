@@ -48,6 +48,8 @@ export async function openLedger(): Promise<Ledger> {
   if (url) {
     const { Pool } = await import("pg");
     const pool = new Pool({ connectionString: url, ssl: { rejectUnauthorized: false }, max: 4 });
+    // Agents read times as text: keep them in Nairobi time, like the event details they sit next to.
+    pool.on("connect", (client) => void client.query("set time zone 'Africa/Nairobi'"));
     ledger = {
       kind: "amp",
       async query(sql, params) {
@@ -59,6 +61,7 @@ export async function openLedger(): Promise<Ledger> {
   } else {
     const { PGlite } = await import("@electric-sql/pglite");
     const db = new PGlite();
+    await db.query("set time zone 'Africa/Nairobi'");
     ledger = {
       kind: "pglite",
       async query(sql, params) {

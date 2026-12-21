@@ -33,6 +33,8 @@ export interface ContextStore {
   trackTokens(a: { pack: Pack; conversationId: string; name: string; model: string; inputTokens: number; outputTokens: number }): Promise<void>;
   putArtifact(a: { pack: Pack; conversationId: string; agent: string; filename: string; markdown: string }): Promise<string | undefined>;
   promote(a: { pack: Pack; conversationId: string; agent: string; memoryIds: string[] }): Promise<boolean>;
+  /** Meko's self-learning report: searches that came back thin (Cloud only). */
+  gaps?(): Promise<{ pack: Pack; report: unknown }[]>;
 }
 
 export class MekoStore implements ContextStore {
@@ -44,6 +46,16 @@ export class MekoStore implements ContextStore {
     private readonly runId: string,
   ) {
     this.kind = meko.url.includes("127.0.0.1") || meko.url.includes("localhost") ? "meko-local" : "meko-cloud";
+  }
+
+  async gaps() {
+    if (this.kind !== "meko-cloud") return [];
+    const out: { pack: Pack; report: unknown }[] = [];
+    for (const pack of Object.keys(this.datapackIds) as Pack[]) {
+      const report = await this.meko.shortfalls(this.datapackIds[pack]).catch((e: Error) => ({ error: e.message }));
+      out.push({ pack, report });
+    }
+    return out;
   }
 
   async conversation(pack: Pack, key: string, title: string, agent: string) {
@@ -118,7 +130,7 @@ export class MekoStore implements ContextStore {
   async promote(a: Parameters<ContextStore["promote"]>[0]) {
     if (!a.memoryIds.length) return false;
     try {
-      await this.meko.promote({ datapackId: this.datapackIds[a.pack], ...a });
+      await this.meko.promote({ datapackId: this.datapackIds[a.pack], conversationId: a.conversationId, agentId: a.agent, memoryIds: a.memoryIds });
       return true;
     } catch {
       return false;

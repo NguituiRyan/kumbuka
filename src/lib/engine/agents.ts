@@ -49,8 +49,13 @@ export async function prefilter(
   };
   sql.push({
     label: "Subscriber profile",
-    sql: "select home_town, segment, known devices, towns seen, 30-day money-out from subscribers/events",
-    result: `${p.name} (${p.segment}), home ${p.homeTown}; known devices ${p.knownDevices.join(", ") || "none"}; median payment ${kes(p.medianMoneyOut)}`,
+    sql: `select distinct device from events
+ where subscriber = $1 and ts < $2 and type in ('app_login','new_device','pin_change');
+select percentile_cont(0.5) within group (order by amount), sum(amount) from events
+ where subscriber = $1 and ts < $2 and ts > $2 - interval '30 days' and type in (money out)`,
+    result: `${p.name} (${p.segment}), home ${p.homeTown}; known devices ${p.knownDevices.join(", ") || "none"}; ${
+      p.last30dMoneyOut ? `median payment ${kes(p.medianMoneyOut)}, ${kes(p.last30dMoneyOut)} out in 30 days` : "no payments in the last 30 days"
+    }`,
   });
 
   // learned indicators (confirmed stores / devices / mule numbers)
@@ -62,7 +67,7 @@ export async function prefilter(
   if (indicatorHits.length) {
     sql.push({
       label: "Confirmed-indicator lookup",
-      sql: "select * from indicators where (kind, value) in (store, device, counterparty)",
+      sql: "select kind, value, case_ref, note from indicators\n where run_id = $1 and kind = $2 and value = $3  -- store, device, number",
       result: indicatorHits.map((h) => `${h.kind} ${h.value} → confirmed in ${h.case_ref}`).join("; "),
     });
     facts.push(...indicatorHits.map((h) => `${h.kind} ${h.value} was confirmed as attacker infrastructure (${h.note})`));
@@ -73,7 +78,8 @@ export async function prefilter(
   if (open.length) {
     sql.push({
       label: opts.sharedSignals ? "Open risk signals on this wallet (all agents, 72 h)" : "My own open signals on this wallet (72 h)",
-      sql: "select * from risk_signals where subscriber = $1 and ts > now() - interval '72 hours'",
+      sql: `select agent, kind, severity, summary from risk_signals
+ where run_id = $1 and subscriber = $2 and ts > $3 - interval '72 hours'${opts.sharedSignals ? "" : " and agent = $4"}`,
       result: open.map((s) => `${s.agent}: ${s.kind} (${s.severity})`).join("; "),
     });
   }
@@ -98,7 +104,7 @@ export async function prefilter(
       const reuse = e.device ? await deviceReuse(ledger, e.device, e.subscriber, e.ts) : [];
       sql.push({
         label: "Device reuse across wallets (14 days)",
-        sql: "select distinct subscriber from events where device = $1 and subscriber <> $2",
+        sql: "select distinct subscriber from events\n where device = $1 and subscriber <> $2 and ts > $3 - interval '14 days'",
         result: reuse.length ? `${e.device} also used on ${reuse.join(", ")}` : `${e.device} seen on no other wallet`,
       });
       if (reuse.length) facts.push(`Device ${e.device} has also been used on ${reuse.length} other wallet(s): ${reuse.join(", ")}`);
@@ -171,7 +177,9 @@ export async function prefilter(
           reason = openCross.length ? "money-out on a wallet with open risk signals" : "unusual money-out";
           facts.push(
             `${e.type.replace("_", " ")} of ${kes(amount)}${e.counterparty ? ` to ${e.counterparty}` : ""}${e.newCounterparty ? " (first time)" : ""}`,
-            `Subscriber's median payment: ${kes(p.medianMoneyOut)}; typical send ${kes(p.typicalSend)}`,
+            p.last30dMoneyOut
+              ? `Subscriber's median payment: ${kes(p.medianMoneyOut)}; typical send ${kes(p.typicalSend)}`
+              : `No earlier payments from this wallet in the ledger window; typical send ${kes(p.typicalSend)}`,
             `Made ${distanceNote(p.homeTown, e.town)}`,
           );
           if (fanOut) facts.push(`${fan[0].n} sends to first-time numbers in 20 minutes`);
