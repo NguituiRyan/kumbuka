@@ -175,4 +175,4 @@ new number). Names, numbers, stores and paybills are invented and phone numbers 
 
 ---
 
-Built by [Rytrix](https://rytrix.co.ke) (Ryan Nguitui and Gitahi Githinji), Nairobi.
+Built by [Rytrix](https://rytrix.co.ke) (Ryan Nguitui), Nairobi.

@@ -46,7 +46,7 @@ export default function Deck() {
             </p>
           </div>
           <p className="text-sm text-faint">
-            Ryan Nguitui &amp; Gitahi Githinji · Rytrix, Nairobi · built on Meko and Claude
+            Ryan Nguitui · Rytrix, Nairobi · built on Meko and Claude
             {SITE ? ` · ${SITE.replace(/^https?:\/\//, "")}` : ""}
           </p>
         </div>
@@ -209,7 +209,7 @@ export default function Deck() {
           {REPO && <p>Code: <span className="text-text">{REPO}</span></p>}
           <p>Limits, stated plainly: synthetic data, a simulated analyst, ten attacks. The method page says what this does not prove.</p>
           <p className="pt-6 text-sm text-faint">
-            Ryan Nguitui &amp; Gitahi Githinji · Built by Rytrix (rytrix.co.ke) · ContextCon: Remember Everything, YugabyteDB
+            Ryan Nguitui · Built by Rytrix (rytrix.co.ke) · ContextCon: Remember Everything, YugabyteDB
           </p>
         </div>
       </Slide>

@@ -89,6 +89,6 @@ FILL: `https://github.com/NguituiRyan/kumbuka` once it is made public (needs Rya
 The README (architecture, how Meko is used, how to reproduce) and the dashboard's Method and Memory pages, which show Meko
 call counts, latency, tokens saved per search and the Context Gaps report.
 
-## Team
+## Entrant
 
-Ryan Nguitui and Gitahi Githinji, Rytrix (Nairobi).
+Solo entry: Ryan Nguitui, Rytrix (Nairobi).
