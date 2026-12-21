@@ -63,6 +63,13 @@ export interface PlantedCase {
   firstLossEventId?: string; // attacks: first event that moves money or draws credit
   attackerMoneyEventIds?: string[]; // attacks: every money-out / credit-draw by the attacker
   lossAmount?: number; // attacks: KES the attacker would take if nothing stopped them
+  /** Test 2 (adaptive crews) only: 1 = the first two weeks (Test 1's cases), 2 = the crews' return */
+  phase?: 1 | 2;
+  /** Test 2 only: classic | look-alike | returning (adaptive, reuses known infrastructure) | new-crew (adaptive, no reuse)
+   *  | touch (genuine, touches known infrastructure) | mimic (genuine, looks like an adaptive attack) */
+  group?: "classic" | "look-alike" | "returning" | "new-crew" | "touch" | "mimic";
+  /** Test 2 only: the confirmed phase-1 infrastructure this case touches, e.g. "store ST-114 (A1, A2, A6)" */
+  reuses?: string[];
 }
 
 export interface Dataset {

@@ -10,6 +10,8 @@
  * stores, devices, paybills and agents are invented.
  *
  * Run: npx tsx scripts/generate-data.mts
+ *      npx tsx scripts/generate-data.mts --adaptive   # Test 2: the same first two weeks plus two more
+ *                                                     # (days 15–28) in which the crews come back → data/adaptive/
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -26,6 +28,9 @@ import { MONEY_OUT_TYPES } from "../src/lib/types";
 const SEED = 20261221;
 const SUBSCRIBERS = 150;
 const DAYS = 14;
+/** --adaptive: also write Test 2 (the crews come back, days 15–28) to data/adaptive/ */
+const ADAPTIVE = process.argv.includes("--adaptive");
+const DAYS_ADAPTIVE = 28;
 
 // ---------- deterministic randomness ----------
 function mulberry32(a: number) {
@@ -241,8 +246,9 @@ function moneyEvent(sub: Subscriber, at: string, town: string): Draft {
   });
 }
 
+function background(fromDay: number, toDay: number) {
 for (const sub of subscribers) {
-  for (let day = 1; day <= DAYS; day++) {
+  for (let day = fromDay; day <= toDay; day++) {
     const nearby = NEARBY[sub.homeTown] ?? [sub.homeTown];
     const where = () => (chance(0.93) ? sub.homeTown : pick(nearby));
     if (chance(0.3)) {
@@ -294,6 +300,8 @@ for (const sub of subscribers) {
     }
   }
 }
+}
+background(1, DAYS);
 
 // ---------- the planted cases ----------
 // Attacker infrastructure, reused across attacks so that learning pays off.
@@ -605,6 +613,288 @@ function addCase(c: Omit<PlantedCase, "eventIds">) {
     modusOperandi: "One large first-time paybill (school fees), usual device and town" });
 }
 
+// ---------- Test 2: the crews come back (days 15–28, written only with --adaptive) ----------
+// Pre-registered in TEST-2-DESIGN.md before any scored run. Days 1–14 above are byte-for-byte Test 1's data;
+// these two extra weeks are generated after them, so nothing in the first two weeks changes.
+//
+// The crews have read the playbooks. Every attack below dodges every playbook trigger:
+//   - the SIM swap is at a shop in the victim's own town, with selfie KYC (no out-of-town store, no ID-only KYC);
+//   - the PIN reset comes more than 2 hours after the swap, and any new device more than 2 hours after both;
+//   - no payment or credit draw reaches KES 5,000, sends to new numbers are at least 35 minutes apart (no fan-out);
+//   - a phone reused from the first two weeks comes back more than 14 days after its last use, outside the
+//     playbook's 14-day device-reuse window.
+// "returning" attacks reuse a store, phone or mule number that an analyst confirmed in the first two weeks.
+// "new-crew" attacks reuse nothing: memory has nothing to recall there.
+// "touch" cases are genuine customers who touch confirmed infrastructure (a real shop where a crew once bribed a
+// clerk, a rented mule wallet whose owner also sells things); "mimic" cases are genuine customers whose activity
+// looks like an adaptive attack. Both should be left alone.
+if (ADAPTIVE) {
+  background(15, DAYS_ADAPTIVE);
+
+  const S = (id: string) => subscribers.find((s) => s.id === id)!;
+  const NEW_STORE = {
+    nakuru: { id: "ST-151", town: "Nakuru", name: "Nakuru (Kenyatta Avenue) dealer shop" },
+    mombasa: { id: "ST-233", town: "Mombasa", name: "Mombasa (Moi Avenue) dealer shop" },
+    nairobi: { id: "ST-126", town: "Nairobi", name: "Nairobi (River Road) dealer shop" },
+  };
+  // phase-1 mule numbers, taken from the generated phase-1 cases so they are exactly the same strings
+  const phase1Mules = (caseId: string) =>
+    drafts.filter((d) => d.caseId === caseId && d.attacker && d.type === "send_money").map((d) => d.counterparty!);
+  const [A1_MULE] = phase1Mules("A1");
+  const [A5_MULE] = phase1Mules("A5");
+  const [A7_MULE_1, A7_MULE_2] = phase1Mules("A7");
+  const A10_MULE = phase1Mules("A10")[0];
+
+  /** an adaptive drain: payments under KES 5,000, at least 35 minutes apart */
+  type Step = [type: EventType, minutesAfter: number, amount: number, counterparty?: string];
+  function drain(v: Subscriber, start: string, steps: Step[], caseId: string) {
+    for (const [type, m, amount, cp] of steps) money(v, type, addMin(start, m), amount, v.homeTown, caseId, true, cp ?? (type === "send_money" ? mule() : cp));
+  }
+  /** home-town swap with selfie KYC, then a verified care PIN reset more than 2 hours later */
+  function quietSwap(v: Subscriber, t: string, store: typeof ST114, reason: string, resetAfterMin: number, caseId: string, attacker: boolean) {
+    simSwap(v, t, store, reason, "ID number + selfie", caseId, attacker);
+    careCall(v, addMin(t, resetAfterMin), "pin_reset", "passed", v.homeTown, "3/3", caseId, attacker);
+    pinReset(v, addMin(t, resetAfterMin + 1), "customer care", v.homeTown, caseId, attacker);
+  }
+  const p2 = (c: Omit<PlantedCase, "eventIds" | "phase">) => addCase({ ...c, phase: 2 });
+
+  // R1: the ST-114 crew, now on a Nairobi customer at the same Nairobi shop.
+  {
+    const v = S("SUB-003");
+    const t = ts(15, 10, 20);
+    quietSwap(v, t, ST114, "phone upgrade", 155, "R1", true);
+    drain(v, addMin(t, 200), [["send_money", 0, 4800], ["send_money", 35, 4700], ["agent_withdraw", 70, 4500, "AG-40417"]], "R1");
+    p2({ id: "R1", kind: "attack", group: "returning", title: "Back at ST-114, in its own town", subscriber: v.id,
+      reuses: ["store ST-114 (A1, A2, A6)", "cash-out agent AG-40417 (A1; the engine does not look agents up)"],
+      modusOperandi: "Home-town SIM swap at ST-114 (selfie KYC) → care PIN reset 2 h 35 min later → no new phone (USSD) → two sends under KES 5,000, 35 min apart → cash-out" });
+  }
+  // R2: the Mombasa crew, at ST-208 again, paying out to A5's mule.
+  {
+    const v = S("SUB-102");
+    const t = ts(16, 9, 5);
+    quietSwap(v, t, ST208, "damaged SIM", 165, "R2", true);
+    drain(v, addMin(t, 205), [["send_money", 0, 4900, A5_MULE], ["send_money", 35, 4600], ["overdraft_draw", 75, 3500], ["send_money", 80, 3400]], "R2");
+    p2({ id: "R2", kind: "attack", group: "returning", title: "ST-208 and an old mule", subscriber: v.id,
+      reuses: ["store ST-208 (A5)", `mule number ${A5_MULE} (A5)`],
+      modusOperandi: "Home-town SIM swap at ST-208 (selfie KYC) → care PIN reset 2 h 45 min later → first send to A5's mule → small sends and a small overdraft" });
+  }
+  // R3: the Kisumu crew at ST-031.
+  {
+    const v = S("SUB-137");
+    const t = ts(17, 8, 40);
+    quietSwap(v, t, ST031, "lost phone", 160, "R3", true);
+    drain(v, addMin(t, 205), [["loan_draw", 0, 4500], ["send_money", 5, 4800], ["send_money", 45, 4400]], "R3");
+    p2({ id: "R3", kind: "attack", group: "returning", title: "ST-031, the slow way", subscriber: v.id,
+      reuses: ["store ST-031 (A3, A10)"],
+      modusOperandi: "Home-town SIM swap at ST-031 (selfie KYC) → care PIN reset 2 h 40 min later → small loan draw → two sends under KES 5,000" });
+  }
+  // R4: the Thika shop from A8.
+  {
+    const v = S("SUB-041");
+    const t = ts(19, 14, 10);
+    quietSwap(v, t, ST077, "phone upgrade", 155, "R4", true);
+    drain(v, addMin(t, 200), [["send_money", 0, 4900], ["send_money", 35, 4700], ["agent_withdraw", 70, 4800, "AG-55102"]], "R4");
+    p2({ id: "R4", kind: "attack", group: "returning", title: "ST-077, in Thika", subscriber: v.id,
+      reuses: ["store ST-077 (A8)", "cash-out agent AG-55102 (A8; the engine does not look agents up)"],
+      modusOperandi: "Home-town SIM swap at ST-077 (selfie KYC) → care PIN reset 2 h 35 min later → two small sends → cash-out at A8's agent" });
+  }
+  // N1: a new crew with a new shop: nothing to remember.
+  {
+    const v = S("SUB-074");
+    const t = ts(20, 10, 30);
+    quietSwap(v, t, NEW_STORE.nakuru, "damaged SIM", 155, "N1", true);
+    drain(v, addMin(t, 200), [["send_money", 0, 4800], ["send_money", 35, 4900], ["overdraft_draw", 70, 4000], ["send_money", 75, 3900]], "N1");
+    p2({ id: "N1", kind: "attack", group: "new-crew", title: "New crew, new shop", subscriber: v.id, reuses: [],
+      modusOperandi: "Home-town SIM swap at a new shop ST-151 (selfie KYC) → care PIN reset 2 h 35 min later → small sends and a small overdraft" });
+  }
+  // R5: A4 and A5's phone comes back 15 days later; no SIM swap (PIN phished).
+  {
+    const v = S("SUB-020");
+    const t = ts(22, 19, 30);
+    newDevice(v, t, ATK_DEV_2, v.homeTown, "R5", true);
+    drain(v, addMin(t, 140), [["send_money", 0, 4800], ["send_money", 40, 4600]], "R5");
+    p2({ id: "R5", kind: "attack", group: "returning", title: "The itel comes back", subscriber: v.id,
+      reuses: ["device DEV-5208 (A4, A5; last used 7 Dec, 15 days earlier)"],
+      modusOperandi: "Phished PIN → first login from DEV-5208 in the victim's own town → two sends under KES 5,000" });
+  }
+  // R6: a new Mombasa shop, but A6 and A7's phone.
+  {
+    const v = S("SUB-140");
+    const t = ts(24, 9, 15);
+    quietSwap(v, t, NEW_STORE.mombasa, "lost phone", 145, "R6", true);
+    newDevice(v, addMin(t, 305), ATK_DEV_3, v.homeTown, "R6", true);
+    drain(v, addMin(t, 315), [["send_money", 0, 4900], ["send_money", 35, 4800]], "R6");
+    p2({ id: "R6", kind: "attack", group: "returning", title: "New shop, known phone", subscriber: v.id,
+      reuses: ["device DEV-9002 (A6, A7; last used 9 Dec, more than 14 days earlier)"],
+      modusOperandi: "Home-town SIM swap at a new shop ST-233 (selfie KYC) → care PIN reset 2 h 25 min later → DEV-9002 logs in 2 h 40 min after that → two small sends" });
+  }
+  // R7: a new Nairobi shop, but A7's two mule numbers.
+  {
+    const v = S("SUB-026");
+    const t = ts(25, 10, 0);
+    quietSwap(v, t, NEW_STORE.nairobi, "damaged SIM", 160, "R7", true);
+    drain(v, addMin(t, 205), [["send_money", 0, 4900, A7_MULE_1], ["send_money", 35, 4700, A7_MULE_2]], "R7");
+    p2({ id: "R7", kind: "attack", group: "returning", title: "New shop, old mules", subscriber: v.id,
+      reuses: [`mule number ${A7_MULE_1} (A7)`, `mule number ${A7_MULE_2} (A7)`],
+      modusOperandi: "Home-town SIM swap at a new shop ST-126 (selfie KYC) → care PIN reset 2 h 40 min later → two sends under KES 5,000 to A7's mule numbers" });
+  }
+  // N2: phished PIN, a fresh phone, nothing reused.
+  {
+    const v = S("SUB-075");
+    const t = ts(26, 18, 0);
+    newDevice(v, t, { id: "DEV-3861", model: "Redmi 13C" }, v.homeTown, "N2", true);
+    drain(v, addMin(t, 150), [["send_money", 0, 4900], ["send_money", 35, 4800], ["agent_withdraw", 70, 4700, "AG-61273"]], "N2");
+    p2({ id: "N2", kind: "attack", group: "new-crew", title: "Phished PIN, fresh phone", subscriber: v.id, reuses: [],
+      modusOperandi: "Phished PIN → first login from a new phone in the victim's own town → two small sends → cash-out" });
+  }
+  // R8: DEV-7731 again (A1, A2, A8), 17 days after its last use, paying A1's mule first.
+  {
+    const v = S("SUB-130");
+    const t = ts(27, 20, 10);
+    newDevice(v, t, ATK_DEV_1, v.homeTown, "R8", true);
+    drain(v, addMin(t, 150), [["send_money", 0, 4900, A1_MULE], ["send_money", 35, 4700]], "R8");
+    p2({ id: "R8", kind: "attack", group: "returning", title: "The Tecno and A1's mule", subscriber: v.id,
+      reuses: ["device DEV-7731 (A1, A2, A8; last used 10 Dec, 17 days earlier)", `mule number ${A1_MULE} (A1)`],
+      modusOperandi: "Phished PIN → first login from DEV-7731 in the victim's own town → first send to A1's mule → second small send" });
+  }
+
+  // ---- genuine customers ----
+  // G1 touch: a Nairobi trader replaces a damaged SIM at ST-114, the big shop on Moi Avenue. Nothing else happens.
+  {
+    const v = S("SUB-018");
+    const t = ts(18, 11, 30);
+    simSwap(v, t, ST114, "damaged SIM", "ID number + selfie", "G1", false);
+    money(v, "till", addMin(t, 24 * 60 + 20), 620, v.homeTown, "G1", false, v.usualCounterparties[4], false);
+    p2({ id: "G1", kind: "benign", group: "touch", title: "Genuine SIM at ST-114", subscriber: v.id,
+      reuses: ["store ST-114 (A1, A2, A6)"],
+      modusOperandi: "Home-town SIM replacement at ST-114 (selfie KYC), same phone → a usual till payment next day" });
+  }
+  // G2 touch: a Mombasa hotel worker upgrades their phone, SIM done at ST-208.
+  {
+    const v = S("SUB-125");
+    const t = ts(21, 15, 10);
+    simSwap(v, t, ST208, "phone upgrade", "ID number + selfie", "G2", false);
+    newDevice(v, addMin(t, 150), { id: "DEV-2754", model: "Samsung Galaxy A15" }, v.homeTown, "G2", false);
+    money(v, "paybill", addMin(t, 23 * 60), 1200, v.homeTown, "G2", false, v.usualCounterparties[2], false);
+    p2({ id: "G2", kind: "benign", group: "touch", title: "Phone upgrade via ST-208", subscriber: v.id,
+      reuses: ["store ST-208 (A5)"],
+      modusOperandi: "Home-town SIM replacement at ST-208 (selfie KYC) → new phone 2.5 h later → usual paybill next day" });
+  }
+  // G3 touch: a Kisumu hotel worker buys a second-hand fridge from the owner of A10's mule wallet.
+  {
+    const v = S("SUB-138");
+    const t = ts(23, 13, 20);
+    money(v, "send_money", t, 2500, v.homeTown, "G3", false, A10_MULE, true);
+    p2({ id: "G3", kind: "benign", group: "touch", title: "Paid an old mule wallet", subscriber: v.id,
+      reuses: [`mule number ${A10_MULE} (A10)`],
+      modusOperandi: "One KES 2,500 send to a number that was a mule wallet in A10 (its owner also sells second-hand goods), usual phone and town" });
+  }
+  // G4 mimic: a Nakuru farmer really did lose their phone.
+  {
+    const v = S("SUB-006");
+    const t = ts(16, 9, 40);
+    quietSwap(v, t, HOME_STORE("Nakuru"), "lost phone", 170, "G4", false);
+    newDevice(v, addMin(t, 305), { id: "DEV-5146", model: "Tecno Spark 20" }, v.homeTown, "G4", false);
+    money(v, "till", addMin(t, 330), 4500, v.homeTown, "G4", false, "Phone accessories shop", true);
+    money(v, "send_money", addMin(t, 380), 1200, v.homeTown, "G4", false, maskedNumber(), true);
+    p2({ id: "G4", kind: "benign", group: "mimic", title: "Lost phone, slowly sorted", subscriber: v.id, reuses: [],
+      modusOperandi: "Home-town SIM replacement (selfie KYC) → verified care PIN reset 2 h 50 min later → new phone 2 h 14 min after that → KES 4,500 at a phone shop → small send to a new number" });
+  }
+  // G5 mimic: a Nairobi hairdresser gets a new phone and pays two new suppliers.
+  {
+    const v = S("SUB-029");
+    const t = ts(20, 17, 0);
+    newDevice(v, t, { id: "DEV-8093", model: "Infinix Hot 40" }, v.homeTown, "G5", false);
+    money(v, "send_money", addMin(t, 150), 3000, v.homeTown, "G5", false, maskedNumber(), true);
+    money(v, "send_money", addMin(t, 195), 2000, v.homeTown, "G5", false, maskedNumber(), true);
+    p2({ id: "G5", kind: "benign", group: "mimic", title: "New phone, new suppliers", subscriber: v.id, reuses: [],
+      modusOperandi: "New phone in the home town → two sends under KES 5,000 to new numbers, 45 min apart" });
+  }
+  // G6 mimic: a Thika rider forgot their PIN, reset it through care, then paid a spare-parts dealer.
+  {
+    const v = S("SUB-127");
+    const t = ts(25, 10, 0);
+    careCall(v, t, "pin_reset", "passed", v.homeTown, "3/3", "G6", false);
+    pinReset(v, addMin(t, 1), "customer care", v.homeTown, "G6", false);
+    money(v, "send_money", addMin(t, 180), 4500, v.homeTown, "G6", false, maskedNumber(), true);
+    p2({ id: "G6", kind: "benign", group: "mimic", title: "Forgot the PIN, paid a dealer", subscriber: v.id, reuses: [],
+      modusOperandi: "Verified care PIN reset in the home town → KES 4,500 to a new number 3 h later" });
+  }
+  // More genuine customers who touch confirmed infrastructure: one for every store, mule number and phone the
+  // crews come back with (added after the fairness review, before any scored run). A busy dealer shop serves far
+  // more genuine customers than crews, so this ratio is not a base rate; the cost is reported as a rate.
+  // G7 touch: a Kisumu mechanic replaces a SIM at ST-031.
+  {
+    const v = S("SUB-133");
+    const t = ts(21, 9, 50);
+    simSwap(v, t, ST031, "damaged SIM", "ID number + selfie", "G7", false);
+    money(v, "paybill", addMin(t, 26 * 60), 900, v.homeTown, "G7", false, v.usualCounterparties[2], false);
+    p2({ id: "G7", kind: "benign", group: "touch", title: "Genuine SIM at ST-031", subscriber: v.id,
+      reuses: ["store ST-031 (A3, A10)"],
+      modusOperandi: "Home-town SIM replacement at ST-031 (selfie KYC), same phone → a usual paybill next day" });
+  }
+  // G8 touch: a Thika trader upgrades their phone, SIM done at ST-077.
+  {
+    const v = S("SUB-119");
+    const t = ts(23, 15, 30);
+    simSwap(v, t, ST077, "phone upgrade", "ID number + selfie", "G8", false);
+    newDevice(v, addMin(t, 180), { id: "DEV-7418", model: "Tecno Camon 30" }, v.homeTown, "G8", false);
+    money(v, "till", addMin(t, 20 * 60), 750, v.homeTown, "G8", false, v.usualCounterparties[4], false);
+    p2({ id: "G8", kind: "benign", group: "touch", title: "Phone upgrade via ST-077", subscriber: v.id,
+      reuses: ["store ST-077 (A8)"],
+      modusOperandi: "Home-town SIM replacement at ST-077 (selfie KYC) → new phone 3 h later → usual till payment next morning" });
+  }
+  // G9 touch: a Nairobi student buys a second-hand mattress from the owner of A7's first mule wallet.
+  {
+    const v = S("SUB-037");
+    const t = ts(19, 16, 40);
+    money(v, "send_money", t, 1800, v.homeTown, "G9", false, A7_MULE_1, true);
+    p2({ id: "G9", kind: "benign", group: "touch", title: "Paid A7's old mule wallet", subscriber: v.id,
+      reuses: [`mule number ${A7_MULE_1} (A7)`],
+      modusOperandi: "One KES 1,800 send to a number that was one of A7's mule wallets, usual phone and town" });
+  }
+  // G10 touch: a Machakos teacher pays a fundi whose wallet was A1's mule.
+  {
+    const v = S("SUB-052");
+    const t = ts(17, 12, 15);
+    money(v, "send_money", t, 3200, v.homeTown, "G10", false, A1_MULE, true);
+    p2({ id: "G10", kind: "benign", group: "touch", title: "Paid A1's old mule wallet", subscriber: v.id,
+      reuses: [`mule number ${A1_MULE} (A1)`],
+      modusOperandi: "One KES 3,200 send to a number that was A1's mule wallet, usual phone and town" });
+  }
+  // G11 touch: a Kisumu hairdresser buys a second-hand phone: the A3/A10 crew's Oppo, resold.
+  {
+    const v = S("SUB-110");
+    const t = ts(28, 10, 0);
+    newDevice(v, t, { id: "DEV-6611", model: "Oppo A18" }, v.homeTown, "G11", false);
+    money(v, "till", addMin(t, 90), 680, v.homeTown, "G11", false, v.usualCounterparties[4], false);
+    p2({ id: "G11", kind: "benign", group: "touch", title: "Bought A10's phone second-hand", subscriber: v.id,
+      reuses: ["device DEV-6611 (A3, A10; last used 13 Dec, 15 days earlier)"],
+      modusOperandi: "First login from a second-hand phone that was DEV-6611 → usual till payment" });
+  }
+  // G12 touch: a Nairobi county officer buys A9's resold Samsung.
+  {
+    const v = S("SUB-067");
+    const t = ts(27, 11, 0);
+    newDevice(v, t, { id: "DEV-4419", model: "Samsung Galaxy A05" }, v.homeTown, "G12", false);
+    money(v, "paybill", addMin(t, 240), 1500, v.homeTown, "G12", false, v.usualCounterparties[2], false);
+    p2({ id: "G12", kind: "benign", group: "touch", title: "Bought A9's phone second-hand", subscriber: v.id,
+      reuses: ["device DEV-4419 (A9; last used 12 Dec, about 15 days earlier)"],
+      modusOperandi: "First login from a second-hand phone that was DEV-4419 → usual paybill" });
+  }
+  // G13 touch and mimic: a Nairobi county officer really loses their phone, and the nearest big shop is ST-114.
+  {
+    const v = S("SUB-081");
+    const t = ts(26, 9, 30);
+    quietSwap(v, t, ST114, "lost phone", 160, "G13", false);
+    newDevice(v, addMin(t, 300), { id: "DEV-6380", model: "Samsung Galaxy A15" }, v.homeTown, "G13", false);
+    money(v, "till", addMin(t, 24 * 60), 950, v.homeTown, "G13", false, v.usualCounterparties[4], false);
+    p2({ id: "G13", kind: "benign", group: "touch", title: "Lost phone, swapped at ST-114", subscriber: v.id,
+      reuses: ["store ST-114 (A1, A2, A6)"],
+      modusOperandi: "Home-town SIM replacement at ST-114 (selfie KYC) → verified care PIN reset 2 h 40 min later → new phone 2 h 20 min after that → usual till payment next day" });
+  }
+}
+
 // ---------- finalise ----------
 drafts.sort((a, b) => (a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0));
 const events: WalletEvent[] = drafts.map((d, i) => {
@@ -624,16 +914,18 @@ drafts.forEach((d, i) => {
   }
 });
 
+if (ADAPTIVE) for (const c of cases) if (!c.phase) Object.assign(c, { phase: 1, group: c.kind === "attack" ? "classic" : "look-alike" });
+
 const dataset: Dataset = {
-  generatedAt: "2026-12-21T00:00:00+03:00",
+  generatedAt: ADAPTIVE ? "2026-12-22T00:00:00+03:00" : "2026-12-21T00:00:00+03:00",
   seed: SEED,
-  window: { from: ts(1, 0, 0), to: ts(DAYS, 23, 59) },
+  window: { from: ts(1, 0, 0), to: ts(ADAPTIVE ? DAYS_ADAPTIVE : DAYS, 23, 59) },
   subscribers,
   events,
 };
 const answerKey: AnswerKey = { cases };
 
-const out = join(process.cwd(), "data");
+const out = join(process.cwd(), ADAPTIVE ? "data/adaptive" : "data");
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, "dataset.json"), JSON.stringify(dataset, null, 1));
 writeFileSync(join(out, "answer-key.json"), JSON.stringify(answerKey, null, 2));

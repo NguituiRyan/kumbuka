@@ -84,7 +84,19 @@ export async function runDetection(o: RunOptions): Promise<RunBundle> {
 
   const playbookText = o.playbooks.map((p) => p.content).join("\n\n---\n\n");
   const reviews: { due: string; subscriber: string; trigger: LearningRec["trigger"] }[] = [];
-  const reviewed = new Set<string>();
+  // One review per wallet, except that a wallet cleared as a false alarm is reviewed again once its takeover has begun.
+  const reviewed = new Map<string, LearningRec["verdict"]>();
+  const evTs = new Map(o.dataset.events.map((e) => [e.id, e.ts]));
+  const attackStart = new Map(
+    o.answerKey.cases.filter((c) => c.kind === "attack").map((c) => [c.subscriber, evTs.get(c.eventIds[0]) ?? ""]),
+  );
+  // The simulated analyst can confirm only a takeover that has already begun (Test 2's victims are ordinary
+  // customers for two weeks before their attack).
+  const isFraudAt = (sub: string, at: string) => victims.has(sub) && at >= (attackStart.get(sub) ?? "");
+  const needsReview = (sub: string, at: string) => {
+    const v = reviewed.get(sub);
+    return v === undefined || (v === "false_alarm" && isFraudAt(sub, at));
+  };
   const pendingWrites = new Map<string, Promise<unknown>>(); // per-subscriber memory writes
 
   // Shared mode: one learning conversation in the patterns datapack
@@ -109,9 +121,9 @@ export async function runDetection(o: RunOptions): Promise<RunBundle> {
 
   // ------------------------------------------------------------------ analyst review → learning
   async function review(r: { due: string; subscriber: string; trigger: LearningRec["trigger"] }) {
-    if (reviewed.has(r.subscriber)) return;
-    reviewed.add(r.subscriber);
-    const verdict: LearningRec["verdict"] = victims.has(r.subscriber) ? "confirmed_fraud" : "false_alarm";
+    if (!needsReview(r.subscriber, r.due)) return;
+    const verdict: LearningRec["verdict"] = isFraudAt(r.subscriber, r.due) ? "confirmed_fraud" : "false_alarm";
+    reviewed.set(r.subscriber, verdict);
     const p = await profile(ledger, r.subscriber, r.due);
     const hist = await recentEvents(ledger, r.subscriber, r.due, 96);
     const mine = decisions.filter((d) => d.subscriber === r.subscriber);
@@ -152,9 +164,11 @@ ${hist.map((h) => `${h.id} ${h.ts.slice(5, 16)} [${h.channel}] ${h.detail} (${h.
       });
       await store.trackTokens({ pack: "patterns", conversationId: learningConv, name: "learning-agent", model: res.model, ...res.usage });
       for (const i of indicators) {
+        // The lookup is an exact match on the id, so drop any note the model appends ("ST-031 (Kisumu shop)" → "ST-031").
+        const value = i.value.match(/^(?:ST|DEV|AG)-\d+/)?.[0] ?? i.value.replace(/\s*\(.*\)\s*$/, "").trim();
         await ledger.query(
           "insert into indicators values ($1,$2,$3,$4,$5,$6) on conflict do nothing",
-          [runId, i.kind, i.value, r.subscriber, `confirmed takeover of ${r.subscriber}`, r.due],
+          [runId, i.kind, value, r.subscriber, `confirmed takeover of ${r.subscriber}`, r.due],
         );
       }
       // analyst outcome on the wallet itself
@@ -440,7 +454,7 @@ ${hist.map((h) => `${h.id} ${h.ts.slice(5, 16)} [${h.channel}] ${h.detail} (${h.
         await setWalletState(ledger, runId, e.subscriber, newState, e.ts, rec.id);
         item.walletState = newState;
         if (isMoneyOut(e)) item.outcome = "prevented";
-        if (shared && !reviewed.has(e.subscriber) && !reviews.some((r) => r.subscriber === e.subscriber)) {
+        if (shared && needsReview(e.subscriber, e.ts) && !reviews.some((r) => r.subscriber === e.subscriber)) {
           reviews.push({ due: addMinutes(e.ts, analystDelay), subscriber: e.subscriber, trigger: "after_decision" });
         }
       }
@@ -456,7 +470,7 @@ ${hist.map((h) => `${h.id} ${h.ts.slice(5, 16)} [${h.channel}] ${h.detail} (${h.
     if (!shared || item.outcome !== "executed" || !victims.has(e.subscriber)) return;
     const c = o.answerKey.cases.find((x) => x.subscriber === e.subscriber && x.kind === "attack");
     if (!c?.attackerMoneyEventIds?.includes(e.id)) return;
-    if (reviewed.has(e.subscriber) || reviews.some((r) => r.subscriber === e.subscriber)) return;
+    if (!needsReview(e.subscriber, e.ts) || reviews.some((r) => r.subscriber === e.subscriber)) return;
     reviews.push({ due: addMinutes(e.ts, victimDelay), subscriber: e.subscriber, trigger: "victim_report" });
   }
 

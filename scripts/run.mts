@@ -3,6 +3,8 @@
  *
  *   npx tsx scripts/run.mts --mode shared   [--from 1 --to 14] [--label "..."]
  *   npx tsx scripts/run.mts --mode isolated
+ *   npx tsx scripts/run.mts --mode shared --data data/adaptive --to 28 --out public/runs/adaptive --id shared-t2-1
+ *                                                   # Test 2 (adaptive crews, see TEST-2-DESIGN.md)
  *   npx tsx scripts/run.mts --mode shared --dev     # wiring test: no keys, rule stand-ins (never published)
  *   npx tsx scripts/run.mts --mode shared --stand-in-model --env .env.meko-local
  *                                                   # real Meko (here the open-source build), rule stand-ins for the
@@ -36,6 +38,8 @@ const { values } = parseArgs({
     "allow-reuse": { type: "boolean", default: false },
     env: { type: "string" },
     id: { type: "string" },
+    /** folder holding dataset.json and answer-key.json (default data; Test 2 uses data/adaptive with --to 28) */
+    data: { type: "string", default: "data" },
     /** where the bundle goes (default public/runs); repeat runs use public/runs/repeats */
     out: { type: "string" },
     /** datapack ids for this run, over the env file's (each repeat needs its own empty pair) */
@@ -49,8 +53,8 @@ const dev = values.dev;
 /** Rule stand-ins answer instead of Claude. Such runs are wiring tests: they go to runs-dev/, never public/runs. */
 const standInModel = dev || values["stand-in-model"];
 const root = process.cwd();
-const dataset: Dataset = JSON.parse(readFileSync(join(root, "data/dataset.json"), "utf8"));
-const answerKey: AnswerKey = JSON.parse(readFileSync(join(root, "data/answer-key.json"), "utf8"));
+const dataset: Dataset = JSON.parse(readFileSync(join(root, values.data, "dataset.json"), "utf8"));
+const answerKey: AnswerKey = JSON.parse(readFileSync(join(root, values.data, "answer-key.json"), "utf8"));
 const playbooks = readdirSync(join(root, "knowledge"))
   .filter((f) => f.endsWith(".md"))
   .sort()

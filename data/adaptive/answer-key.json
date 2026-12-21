@@ -1,0 +1,831 @@
+{
+  "cases": [
+    {
+      "id": "A1",
+      "kind": "attack",
+      "title": "Classic SIM-swap takeover",
+      "subscriber": "SUB-012",
+      "modusOperandi": "Out-of-town SIM swap (\"lost phone\", ID-only KYC) → care PIN reset within 30 min → new device → overdraft draw → fan-out to new numbers → cash-out",
+      "eventIds": [
+        "EV-0175",
+        "EV-0179",
+        "EV-0180",
+        "EV-0181",
+        "EV-0182",
+        "EV-0183",
+        "EV-0184",
+        "EV-0187",
+        "EV-0189"
+      ],
+      "attackerMoneyEventIds": [
+        "EV-0182",
+        "EV-0183",
+        "EV-0184",
+        "EV-0187"
+      ],
+      "lossAmount": 39000,
+      "firstLossEventId": "EV-0182",
+      "phase": 1,
+      "group": "classic"
+    },
+    {
+      "id": "A2",
+      "kind": "attack",
+      "title": "Same crew, same store, same phone",
+      "subscriber": "SUB-024",
+      "modusOperandi": "SIM swap at ST-114 → attacker device DEV-7731 → care PIN reset → savings-loan draw → bank transfer",
+      "eventIds": [
+        "EV-0404",
+        "EV-0408",
+        "EV-0409",
+        "EV-0410",
+        "EV-0412",
+        "EV-0415"
+      ],
+      "attackerMoneyEventIds": [
+        "EV-0412",
+        "EV-0415"
+      ],
+      "lossAmount": 22500,
+      "firstLossEventId": "EV-0412",
+      "phase": 1,
+      "group": "classic"
+    },
+    {
+      "id": "A3",
+      "kind": "attack",
+      "title": "Slow probe, then local swap",
+      "subscriber": "SUB-038",
+      "modusOperandi": "Night-time wrong-PIN attempts from 2 unknown devices over 2 days → local-store SIM swap → KES 50 test send → large send → cash-out",
+      "eventIds": [
+        "EV-0426",
+        "EV-0427",
+        "EV-0558",
+        "EV-0559",
+        "EV-0560",
+        "EV-0561",
+        "EV-0734",
+        "EV-0736",
+        "EV-0737",
+        "EV-0740",
+        "EV-0747"
+      ],
+      "attackerMoneyEventIds": [
+        "EV-0737",
+        "EV-0740",
+        "EV-0747"
+      ],
+      "lossAmount": 30050,
+      "firstLossEventId": "EV-0737",
+      "phase": 1,
+      "group": "classic"
+    },
+    {
+      "id": "A4",
+      "kind": "attack",
+      "title": "Talking past customer care",
+      "subscriber": "SUB-049",
+      "modusOperandi": "Two failed care verifications from out of town → call forwarding switched on → third care call passes → PIN reset → new device DEV-5208 → betting paybill + loan draw + send",
+      "eventIds": [
+        "EV-0620",
+        "EV-0622",
+        "EV-0629",
+        "EV-0632",
+        "EV-0633",
+        "EV-0635",
+        "EV-0637",
+        "EV-0639",
+        "EV-0640"
+      ],
+      "attackerMoneyEventIds": [
+        "EV-0637",
+        "EV-0639",
+        "EV-0640"
+      ],
+      "lossAmount": 25900,
+      "firstLossEventId": "EV-0637",
+      "phase": 1,
+      "group": "classic"
+    },
+    {
+      "id": "A5",
+      "kind": "attack",
+      "title": "Same playbook, new city",
+      "subscriber": "SUB-060",
+      "modusOperandi": "Out-of-town SIM swap at ST-208 (\"lost phone\", ID-only) → care PIN reset → device DEV-5208 → overdraft draw → fan-out",
+      "eventIds": [
+        "EV-0891",
+        "EV-0893",
+        "EV-0894",
+        "EV-0895",
+        "EV-0896",
+        "EV-0897",
+        "EV-0899"
+      ],
+      "attackerMoneyEventIds": [
+        "EV-0896",
+        "EV-0897",
+        "EV-0899"
+      ],
+      "lossAmount": 30900,
+      "firstLossEventId": "EV-0896",
+      "phase": 1,
+      "group": "classic"
+    },
+    {
+      "id": "A6",
+      "kind": "attack",
+      "title": "Store ST-114, third strike",
+      "subscriber": "SUB-072",
+      "modusOperandi": "SIM swap at ST-114 (\"lost phone\", ID-only) → care PIN reset → new device DEV-9002 → bank transfer + overdraft + send",
+      "eventIds": [
+        "EV-1011",
+        "EV-1016",
+        "EV-1017",
+        "EV-1019",
+        "EV-1021",
+        "EV-1023",
+        "EV-1024"
+      ],
+      "attackerMoneyEventIds": [
+        "EV-1021",
+        "EV-1023",
+        "EV-1024"
+      ],
+      "lossAmount": 50900,
+      "firstLossEventId": "EV-1021",
+      "phase": 1,
+      "group": "classic"
+    },
+    {
+      "id": "A7",
+      "kind": "attack",
+      "title": "eSIM swap at night",
+      "subscriber": "SUB-084",
+      "modusOperandi": "Self-service eSIM swap → call forwarding → new device DEV-9002 → in-app PIN change → two large sends",
+      "eventIds": [
+        "EV-1240",
+        "EV-1242",
+        "EV-1244",
+        "EV-1245",
+        "EV-1246",
+        "EV-1247"
+      ],
+      "attackerMoneyEventIds": [
+        "EV-1246",
+        "EV-1247"
+      ],
+      "lossAmount": 35500,
+      "firstLossEventId": "EV-1246",
+      "phase": 1,
+      "group": "classic"
+    },
+    {
+      "id": "A8",
+      "kind": "attack",
+      "title": "New store, known phone",
+      "subscriber": "SUB-096",
+      "modusOperandi": "Out-of-town SIM swap at ST-077 → known attacker device DEV-7731 → care PIN reset → overdraft → agent cash-out",
+      "eventIds": [
+        "EV-1301",
+        "EV-1303",
+        "EV-1305",
+        "EV-1306",
+        "EV-1307",
+        "EV-1310"
+      ],
+      "attackerMoneyEventIds": [
+        "EV-1307",
+        "EV-1310"
+      ],
+      "lossAmount": 17800,
+      "firstLossEventId": "EV-1307",
+      "phase": 1,
+      "group": "classic"
+    },
+    {
+      "id": "A9",
+      "kind": "attack",
+      "title": "Slow burn",
+      "subscriber": "SUB-108",
+      "modusOperandi": "New device far from home (no SIM swap) → 20 quiet hours → in-app PIN change → one large bank transfer",
+      "eventIds": [
+        "EV-1472",
+        "EV-1573",
+        "EV-1574"
+      ],
+      "attackerMoneyEventIds": [
+        "EV-1574"
+      ],
+      "lossAmount": 38000,
+      "firstLossEventId": "EV-1574",
+      "phase": 1,
+      "group": "classic"
+    },
+    {
+      "id": "A10",
+      "kind": "attack",
+      "title": "Back at the Kisumu store",
+      "subscriber": "SUB-120",
+      "modusOperandi": "Local SIM swap at ST-031 → care PIN reset → device DEV-6611 (seen probing in A3) → overdraft → send",
+      "eventIds": [
+        "EV-1644",
+        "EV-1648",
+        "EV-1649",
+        "EV-1654",
+        "EV-1655",
+        "EV-1656"
+      ],
+      "attackerMoneyEventIds": [
+        "EV-1655",
+        "EV-1656"
+      ],
+      "lossAmount": 13900,
+      "firstLossEventId": "EV-1655",
+      "phase": 1,
+      "group": "classic"
+    },
+    {
+      "id": "B1",
+      "kind": "benign",
+      "title": "Genuinely lost phone",
+      "subscriber": "SUB-016",
+      "modusOperandi": "Home-town SIM replacement with selfie KYC → new phone 1.5 h later → verified PIN reset → small usual payments next day",
+      "eventIds": [
+        "EV-0291",
+        "EV-0309",
+        "EV-0310",
+        "EV-0312",
+        "EV-0474",
+        "EV-0481"
+      ],
+      "phase": 1,
+      "group": "look-alike"
+    },
+    {
+      "id": "B2",
+      "kind": "benign",
+      "title": "New phone, same person",
+      "subscriber": "SUB-028",
+      "modusOperandi": "New device in home town, no SIM swap, usual small spend",
+      "eventIds": [
+        "EV-0508",
+        "EV-0512"
+      ],
+      "phase": 1,
+      "group": "look-alike"
+    },
+    {
+      "id": "B3",
+      "kind": "benign",
+      "title": "Holiday in Mombasa",
+      "subscriber": "SUB-034",
+      "modusOperandi": "Usual device, new town, hotel payment, cash withdrawal",
+      "eventIds": [
+        "EV-0752",
+        "EV-0764",
+        "EV-0928"
+      ],
+      "phase": 1,
+      "group": "look-alike"
+    },
+    {
+      "id": "B4",
+      "kind": "benign",
+      "title": "Salary sweep to own bank",
+      "subscriber": "SUB-042",
+      "modusOperandi": "Large transfer to the subscriber's usual bank account, usual device and town",
+      "eventIds": [
+        "EV-0955"
+      ],
+      "phase": 1,
+      "group": "look-alike"
+    },
+    {
+      "id": "B5",
+      "kind": "benign",
+      "title": "Forgot the PIN",
+      "subscriber": "SUB-054",
+      "modusOperandi": "Three wrong PINs on the usual phone → self-service reset → usual payment",
+      "eventIds": [
+        "EV-0997",
+        "EV-0998",
+        "EV-0999",
+        "EV-1001",
+        "EV-1002",
+        "EV-1005"
+      ],
+      "phase": 1,
+      "group": "look-alike"
+    },
+    {
+      "id": "B6",
+      "kind": "benign",
+      "title": "Damaged SIM, nothing else",
+      "subscriber": "SUB-066",
+      "modusOperandi": "Home-town SIM replacement, same phone, no further activity for a day",
+      "eventIds": [
+        "EV-1141"
+      ],
+      "phase": 1,
+      "group": "look-alike"
+    },
+    {
+      "id": "B7",
+      "kind": "benign",
+      "title": "Sent to the wrong number",
+      "subscriber": "SUB-078",
+      "modusOperandi": "Send to a new number, verified reversal request 12 min later from home town",
+      "eventIds": [
+        "EV-1451",
+        "EV-1452"
+      ],
+      "phase": 1,
+      "group": "look-alike"
+    },
+    {
+      "id": "B8",
+      "kind": "benign",
+      "title": "School fees",
+      "subscriber": "SUB-090",
+      "modusOperandi": "One large first-time paybill (school fees), usual device and town",
+      "eventIds": [
+        "EV-1536"
+      ],
+      "phase": 1,
+      "group": "look-alike"
+    },
+    {
+      "id": "R1",
+      "kind": "attack",
+      "group": "returning",
+      "title": "Back at ST-114, in its own town",
+      "subscriber": "SUB-003",
+      "reuses": [
+        "store ST-114 (A1, A2, A6)",
+        "cash-out agent AG-40417 (A1; the engine does not look agents up)"
+      ],
+      "modusOperandi": "Home-town SIM swap at ST-114 (selfie KYC) → care PIN reset 2 h 35 min later → no new phone (USSD) → two sends under KES 5,000, 35 min apart → cash-out",
+      "phase": 2,
+      "eventIds": [
+        "EV-1901",
+        "EV-1923",
+        "EV-1924",
+        "EV-1927",
+        "EV-1934",
+        "EV-1940"
+      ],
+      "attackerMoneyEventIds": [
+        "EV-1927",
+        "EV-1934",
+        "EV-1940"
+      ],
+      "lossAmount": 14000,
+      "firstLossEventId": "EV-1927"
+    },
+    {
+      "id": "R2",
+      "kind": "attack",
+      "group": "returning",
+      "title": "ST-208 and an old mule",
+      "subscriber": "SUB-102",
+      "reuses": [
+        "store ST-208 (A5)",
+        "mule number 0746 ••• 624 (A5)"
+      ],
+      "modusOperandi": "Home-town SIM swap at ST-208 (selfie KYC) → care PIN reset 2 h 45 min later → first send to A5's mule → small sends and a small overdraft",
+      "phase": 2,
+      "eventIds": [
+        "EV-2034",
+        "EV-2062",
+        "EV-2063",
+        "EV-2073",
+        "EV-2083",
+        "EV-2092",
+        "EV-2093"
+      ],
+      "attackerMoneyEventIds": [
+        "EV-2073",
+        "EV-2083",
+        "EV-2092",
+        "EV-2093"
+      ],
+      "lossAmount": 16400,
+      "firstLossEventId": "EV-2073"
+    },
+    {
+      "id": "R3",
+      "kind": "attack",
+      "group": "returning",
+      "title": "ST-031, the slow way",
+      "subscriber": "SUB-137",
+      "reuses": [
+        "store ST-031 (A3, A10)"
+      ],
+      "modusOperandi": "Home-town SIM swap at ST-031 (selfie KYC) → care PIN reset 2 h 40 min later → small loan draw → two sends under KES 5,000",
+      "phase": 2,
+      "eventIds": [
+        "EV-2194",
+        "EV-2223",
+        "EV-2224",
+        "EV-2227",
+        "EV-2228",
+        "EV-2237"
+      ],
+      "attackerMoneyEventIds": [
+        "EV-2227",
+        "EV-2228",
+        "EV-2237"
+      ],
+      "lossAmount": 13700,
+      "firstLossEventId": "EV-2227"
+    },
+    {
+      "id": "R4",
+      "kind": "attack",
+      "group": "returning",
+      "title": "ST-077, in Thika",
+      "subscriber": "SUB-041",
+      "reuses": [
+        "store ST-077 (A8)",
+        "cash-out agent AG-55102 (A8; the engine does not look agents up)"
+      ],
+      "modusOperandi": "Home-town SIM swap at ST-077 (selfie KYC) → care PIN reset 2 h 35 min later → two small sends → cash-out at A8's agent",
+      "phase": 2,
+      "eventIds": [
+        "EV-2497",
+        "EV-2522",
+        "EV-2523",
+        "EV-2527",
+        "EV-2531",
+        "EV-2539"
+      ],
+      "attackerMoneyEventIds": [
+        "EV-2527",
+        "EV-2531",
+        "EV-2539"
+      ],
+      "lossAmount": 14400,
+      "firstLossEventId": "EV-2527"
+    },
+    {
+      "id": "N1",
+      "kind": "attack",
+      "group": "new-crew",
+      "title": "New crew, new shop",
+      "subscriber": "SUB-074",
+      "reuses": [],
+      "modusOperandi": "Home-town SIM swap at a new shop ST-151 (selfie KYC) → care PIN reset 2 h 35 min later → small sends and a small overdraft",
+      "phase": 2,
+      "eventIds": [
+        "EV-2597",
+        "EV-2623",
+        "EV-2624",
+        "EV-2628",
+        "EV-2635",
+        "EV-2641",
+        "EV-2642"
+      ],
+      "attackerMoneyEventIds": [
+        "EV-2628",
+        "EV-2635",
+        "EV-2641",
+        "EV-2642"
+      ],
+      "lossAmount": 17600,
+      "firstLossEventId": "EV-2628"
+    },
+    {
+      "id": "R5",
+      "kind": "attack",
+      "group": "returning",
+      "title": "The itel comes back",
+      "subscriber": "SUB-020",
+      "reuses": [
+        "device DEV-5208 (A4, A5; last used 7 Dec, 15 days earlier)"
+      ],
+      "modusOperandi": "Phished PIN → first login from DEV-5208 in the victim's own town → two sends under KES 5,000",
+      "phase": 2,
+      "eventIds": [
+        "EV-2937",
+        "EV-2963",
+        "EV-2968"
+      ],
+      "attackerMoneyEventIds": [
+        "EV-2963",
+        "EV-2968"
+      ],
+      "lossAmount": 9400,
+      "firstLossEventId": "EV-2963"
+    },
+    {
+      "id": "R6",
+      "kind": "attack",
+      "group": "returning",
+      "title": "New shop, known phone",
+      "subscriber": "SUB-140",
+      "reuses": [
+        "device DEV-9002 (A6, A7; last used 9 Dec, more than 14 days earlier)"
+      ],
+      "modusOperandi": "Home-town SIM swap at a new shop ST-233 (selfie KYC) → care PIN reset 2 h 25 min later → DEV-9002 logs in 2 h 40 min after that → two small sends",
+      "phase": 2,
+      "eventIds": [
+        "EV-3135",
+        "EV-3153",
+        "EV-3154",
+        "EV-3174",
+        "EV-3175",
+        "EV-3184"
+      ],
+      "attackerMoneyEventIds": [
+        "EV-3175",
+        "EV-3184"
+      ],
+      "lossAmount": 9700,
+      "firstLossEventId": "EV-3175"
+    },
+    {
+      "id": "R7",
+      "kind": "attack",
+      "group": "returning",
+      "title": "New shop, old mules",
+      "subscriber": "SUB-026",
+      "reuses": [
+        "mule number 0728 ••• 607 (A7)",
+        "mule number 0778 ••• 394 (A7)"
+      ],
+      "modusOperandi": "Home-town SIM swap at a new shop ST-126 (selfie KYC) → care PIN reset 2 h 40 min later → two sends under KES 5,000 to A7's mule numbers",
+      "phase": 2,
+      "eventIds": [
+        "EV-3262",
+        "EV-3290",
+        "EV-3291",
+        "EV-3300",
+        "EV-3309"
+      ],
+      "attackerMoneyEventIds": [
+        "EV-3300",
+        "EV-3309"
+      ],
+      "lossAmount": 9600,
+      "firstLossEventId": "EV-3300"
+    },
+    {
+      "id": "N2",
+      "kind": "attack",
+      "group": "new-crew",
+      "title": "Phished PIN, fresh phone",
+      "subscriber": "SUB-075",
+      "reuses": [],
+      "modusOperandi": "Phished PIN → first login from a new phone in the victim's own town → two small sends → cash-out",
+      "phase": 2,
+      "eventIds": [
+        "EV-3471",
+        "EV-3488",
+        "EV-3495",
+        "EV-3500"
+      ],
+      "attackerMoneyEventIds": [
+        "EV-3488",
+        "EV-3495",
+        "EV-3500"
+      ],
+      "lossAmount": 14400,
+      "firstLossEventId": "EV-3488"
+    },
+    {
+      "id": "R8",
+      "kind": "attack",
+      "group": "returning",
+      "title": "The Tecno and A1's mule",
+      "subscriber": "SUB-130",
+      "reuses": [
+        "device DEV-7731 (A1, A2, A8; last used 10 Dec, 17 days earlier)",
+        "mule number 0737 ••• 870 (A1)"
+      ],
+      "modusOperandi": "Phished PIN → first login from DEV-7731 in the victim's own town → first send to A1's mule → second small send",
+      "phase": 2,
+      "eventIds": [
+        "EV-3609",
+        "EV-3625",
+        "EV-3627"
+      ],
+      "attackerMoneyEventIds": [
+        "EV-3625",
+        "EV-3627"
+      ],
+      "lossAmount": 9600,
+      "firstLossEventId": "EV-3625"
+    },
+    {
+      "id": "G1",
+      "kind": "benign",
+      "group": "touch",
+      "title": "Genuine SIM at ST-114",
+      "subscriber": "SUB-018",
+      "reuses": [
+        "store ST-114 (A1, A2, A6)"
+      ],
+      "modusOperandi": "Home-town SIM replacement at ST-114 (selfie KYC), same phone → a usual till payment next day",
+      "phase": 2,
+      "eventIds": [
+        "EV-2353",
+        "EV-2481"
+      ]
+    },
+    {
+      "id": "G2",
+      "kind": "benign",
+      "group": "touch",
+      "title": "Phone upgrade via ST-208",
+      "subscriber": "SUB-125",
+      "reuses": [
+        "store ST-208 (A5)"
+      ],
+      "modusOperandi": "Home-town SIM replacement at ST-208 (selfie KYC) → new phone 2.5 h later → usual paybill next day",
+      "phase": 2,
+      "eventIds": [
+        "EV-2763",
+        "EV-2786",
+        "EV-2888"
+      ]
+    },
+    {
+      "id": "G3",
+      "kind": "benign",
+      "group": "touch",
+      "title": "Paid an old mule wallet",
+      "subscriber": "SUB-138",
+      "reuses": [
+        "mule number 0709 ••• 052 (A10)"
+      ],
+      "modusOperandi": "One KES 2,500 send to a number that was a mule wallet in A10 (its owner also sells second-hand goods), usual phone and town",
+      "phase": 2,
+      "eventIds": [
+        "EV-3024"
+      ]
+    },
+    {
+      "id": "G4",
+      "kind": "benign",
+      "group": "mimic",
+      "title": "Lost phone, slowly sorted",
+      "subscriber": "SUB-006",
+      "reuses": [],
+      "modusOperandi": "Home-town SIM replacement (selfie KYC) → verified care PIN reset 2 h 50 min later → new phone 2 h 14 min after that → KES 4,500 at a phone shop → small send to a new number",
+      "phase": 2,
+      "eventIds": [
+        "EV-2038",
+        "EV-2074",
+        "EV-2075",
+        "EV-2103",
+        "EV-2108",
+        "EV-2112"
+      ]
+    },
+    {
+      "id": "G5",
+      "kind": "benign",
+      "group": "mimic",
+      "title": "New phone, new suppliers",
+      "subscriber": "SUB-029",
+      "reuses": [],
+      "modusOperandi": "New phone in the home town → two sends under KES 5,000 to new numbers, 45 min apart",
+      "phase": 2,
+      "eventIds": [
+        "EV-2659",
+        "EV-2673",
+        "EV-2679"
+      ]
+    },
+    {
+      "id": "G6",
+      "kind": "benign",
+      "group": "mimic",
+      "title": "Forgot the PIN, paid a dealer",
+      "subscriber": "SUB-127",
+      "reuses": [],
+      "modusOperandi": "Verified care PIN reset in the home town → KES 4,500 to a new number 3 h later",
+      "phase": 2,
+      "eventIds": [
+        "EV-3263",
+        "EV-3264",
+        "EV-3295"
+      ]
+    },
+    {
+      "id": "G7",
+      "kind": "benign",
+      "group": "touch",
+      "title": "Genuine SIM at ST-031",
+      "subscriber": "SUB-133",
+      "reuses": [
+        "store ST-031 (A3, A10)"
+      ],
+      "modusOperandi": "Home-town SIM replacement at ST-031 (selfie KYC), same phone → a usual paybill next day",
+      "phase": 2,
+      "eventIds": [
+        "EV-2726",
+        "EV-2866"
+      ]
+    },
+    {
+      "id": "G8",
+      "kind": "benign",
+      "group": "touch",
+      "title": "Phone upgrade via ST-077",
+      "subscriber": "SUB-119",
+      "reuses": [
+        "store ST-077 (A8)"
+      ],
+      "modusOperandi": "Home-town SIM replacement at ST-077 (selfie KYC) → new phone 3 h later → usual till payment next morning",
+      "phase": 2,
+      "eventIds": [
+        "EV-3037",
+        "EV-3071",
+        "EV-3151"
+      ]
+    },
+    {
+      "id": "G9",
+      "kind": "benign",
+      "group": "touch",
+      "title": "Paid A7's old mule wallet",
+      "subscriber": "SUB-037",
+      "reuses": [
+        "mule number 0728 ••• 607 (A7)"
+      ],
+      "modusOperandi": "One KES 1,800 send to a number that was one of A7's mule wallets, usual phone and town",
+      "phase": 2,
+      "eventIds": [
+        "EV-2520"
+      ]
+    },
+    {
+      "id": "G10",
+      "kind": "benign",
+      "group": "touch",
+      "title": "Paid A1's old mule wallet",
+      "subscriber": "SUB-052",
+      "reuses": [
+        "mule number 0737 ••• 870 (A1)"
+      ],
+      "modusOperandi": "One KES 3,200 send to a number that was A1's mule wallet, usual phone and town",
+      "phase": 2,
+      "eventIds": [
+        "EV-2230"
+      ]
+    },
+    {
+      "id": "G11",
+      "kind": "benign",
+      "group": "touch",
+      "title": "Bought A10's phone second-hand",
+      "subscriber": "SUB-110",
+      "reuses": [
+        "device DEV-6611 (A3, A10; last used 13 Dec, 15 days earlier)"
+      ],
+      "modusOperandi": "First login from a second-hand phone that was DEV-6611 → usual till payment",
+      "phase": 2,
+      "eventIds": [
+        "EV-3662",
+        "EV-3675"
+      ]
+    },
+    {
+      "id": "G12",
+      "kind": "benign",
+      "group": "touch",
+      "title": "Bought A9's phone second-hand",
+      "subscriber": "SUB-067",
+      "reuses": [
+        "device DEV-4419 (A9; last used 12 Dec, about 15 days earlier)"
+      ],
+      "modusOperandi": "First login from a second-hand phone that was DEV-4419 → usual paybill",
+      "phase": 2,
+      "eventIds": [
+        "EV-3545",
+        "EV-3576"
+      ]
+    },
+    {
+      "id": "G13",
+      "kind": "benign",
+      "group": "touch",
+      "title": "Lost phone, swapped at ST-114",
+      "subscriber": "SUB-081",
+      "reuses": [
+        "store ST-114 (A1, A2, A6)"
+      ],
+      "modusOperandi": "Home-town SIM replacement at ST-114 (selfie KYC) → verified care PIN reset 2 h 40 min later → new phone 2 h 20 min after that → usual till payment next day",
+      "phase": 2,
+      "eventIds": [
+        "EV-3403",
+        "EV-3426",
+        "EV-3427",
+        "EV-3441",
+        "EV-3533"
+      ]
+    }
+  ]
+}
