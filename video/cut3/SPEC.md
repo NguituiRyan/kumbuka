@@ -96,7 +96,10 @@ QA:      Frames to check, and what each must show:
          -1 dBTP, about -15 LUFS.
 ```
 
-## Build plan (from Wed 23 Dec 09:30)
+## Build plan (from 22 Dec after 15:00; renders in the cloud)
+
+Who does what, the registry blocks to start from, the critic loop and the GitHub Actions render split are in
+`TEAM.md`. The steps below are the order of work.
 
 1. **Captures.** Make 2x captures of `/cases/A2`, `/`, `/memory`, `/method`, `/adaptive` and `/adaptive#test-2b`,
    after Test 2b is published. Write the anchors JSON the way cut 2 did (`video/screens/anchors.json`).
@@ -115,7 +118,7 @@ QA:      Frames to check, and what each must show:
    Ryan's earlier projects whose licence is known, or get a yes to download CC0 effects from Openverse (each file
    named, with its source and size, before downloading). Without either, there are no effects; the bed and the
    voice carry it.
-7. **Checks and review.** Run `hyperframes check`, then `snapshot --review`, and write REVIEW.md. Make the contact
-   sheet, check the frames at 375 px, then do the delivery render, the .srt and the thumbnail.
-8. **Laptop.** One heavy job at a time, only with at least 1.5 GB free and not while Night Shift is running. Renders
-   go in the background.
+7. **Checks and review.** Run `hyperframes check`, then the critic loop in TEAM.md (round 0 on stills, up to three
+   on cuts), then REVIEW.md. Check the frames at 375 px, then do the delivery render, the .srt and the thumbnail.
+8. **Laptop.** Renders, snapshots and Blender run on GitHub Actions, not the laptop. Local previews only, with
+   `h264_amf`, at least 1.5 GB free and Night Shift not running. Nothing runs during Test 2b (Wed 01:00 to 03:45).
