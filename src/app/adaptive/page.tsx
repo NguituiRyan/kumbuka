@@ -9,9 +9,11 @@ import {
   type AdaptiveRun,
   type AdaptiveSummary,
   type BlocklistCase,
+  test2b,
 } from "@/lib/adaptive";
 import type { PlantedCase } from "@/lib/types";
 import { allRuns, runs } from "@/lib/runs";
+import { Test2bSection } from "./test-2b";
 
 export const metadata: Metadata = { title: "Test 2: crews that dodge the playbooks" };
 
@@ -124,6 +126,7 @@ export default function AdaptivePage() {
       </section>
 
       {t2 ? <Results t2={t2} /> : <InProgress />}
+      {t2 && !t2.standIn && <Test2bSection repo={REPO} />}
     </div>
   );
 }
@@ -730,16 +733,30 @@ function Findings({ t2 }: { t2: Adaptive }) {
 
   // 4b. added after the runs, not pre-registered: what happened after the analyst cleared a genuine customer
   if (S.genuineActedOnAfterClearance !== undefined && S.genuinePlanted) {
+    const recount = test2b()?.summary.baseline;
     shows.push(
       <>
         <strong className="font-medium text-text">After the runs (not pre-registered).</strong> Reading the shared runs, we
         added two checks. The analyst&apos;s &ldquo;false alarm&rdquo; reopens the wallet but leaves the wrongful case&apos;s
         shared risk signals open, so on the customer&apos;s next ordinary payment or login a sentinel escalates again:{" "}
-        {S.genuineActedOnAfterClearance} times across the {S.runs} shared runs, none of them through the lookup. Nothing
+        {recount ? (
+          <>
+            {recount.heldAgainAfterClearance} of the {recount.clearedPlantedGenuine} cleared planted genuine wallets across the{" "}
+            {S.runs} shared runs (corrected: first given as {S.genuineActedOnAfterClearance}, which missed holds in the same
+            minute as the clearance)
+          </>
+        ) : (
+          `${S.genuineActedOnAfterClearance} times across the ${S.runs} shared runs`
+        )}
+        , none of them through the lookup. Nothing
         reviews a wallet a second time, so {S.genuineStillHeldAtEnd} of {S.genuinePlanted} planted genuine wallets were still
         held on day 28 with shared memory; the agents alone, which never flagged them, held{" "}
         {I.genuineStillHeldAtEnd ?? 0}. Kumbuka learns what to block, not who to let through: closing a cleared case&apos;s
-        signals and remembering the exception is the missing piece.
+        signals and remembering the exception is the missing piece.{" "}
+        <a className="text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent" href="#test-2b">
+          Test 2b tries it
+        </a>
+        .
       </>,
     );
   }

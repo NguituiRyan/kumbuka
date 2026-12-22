@@ -45,7 +45,7 @@ const pattern = new RegExp(values.files ?? (t2b ? "^shared-t2b-\\d+\\.json$" : "
 const files = existsSync(dir) ? readdirSync(dir).filter((f) => pattern.test(f)) : [];
 const runs = files
   .map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")) as RunBundle)
-  .filter((b) => (values.dir === "runs-dev" ? true : b.model !== "dev-rules"))
+  .filter((b) => (values.dir.replace(/\\/g, "/").startsWith("runs-dev") ? true : b.model !== "dev-rules"))
   .sort((a, b) => (a.id < b.id ? -1 : 1));
 if (!runs.length) {
   console.log(`no Test ${values.test} runs in ${values.dir}`);

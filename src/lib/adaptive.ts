@@ -179,3 +179,86 @@ export function adaptive(): Adaptive | null {
   };
   return cache;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Test 2b: the clearance fix (exploratory, TEST-2B-DESIGN.md)
+// ---------------------------------------------------------------------------------------------
+
+/** The measures `score-adaptive.mts --test 2b` sums over the shared runs, for Test 2b and for Test 2 rescored. */
+export interface ClearanceMeasures {
+  runs: number;
+  heldAgainAfterClearance: number;
+  clearedPlantedGenuine: number;
+  stillHeldAtEnd: number;
+  stillBlockedAtEnd: number;
+  genuinePlanted: number;
+  p2Stopped: number;
+  p2Attacks: number;
+  p2KesLost: number;
+  touchHurt: number;
+  touch: number;
+  mimicHurt: number;
+  mimic: number;
+  otherGenuineHeld: number;
+  p1Stopped: number;
+  p1Attacks: number;
+  costUsd: number;
+}
+
+export interface Test2bRun extends AdaptiveRun {
+  postHoc: { stillHeldAtEnd: string[]; stillBlockedAtEnd: string[]; actedOnAfterClearance: string[]; costNeedingFix: string[] };
+  clearance?: { cleared: string[]; heldAgain: string[] };
+  test2b?: {
+    clearedPlantedGenuine: string[];
+    clearances: number;
+    clearancesOnLaterVictims: string[];
+    signalsClosed: number;
+    memoriesClosed: number;
+    memoriesToClose: number;
+    exceptions: number;
+    lookupHitsLeftOut: number;
+    lookupHitsLeftOutOnVictims: string[];
+    missedAttacksWithFixTrace: string[];
+  };
+}
+
+export interface Test2bSummary {
+  test: string;
+  design: string;
+  scoredAt: string;
+  verdict: string;
+  outcome: "works" | "partly" | "does not work" | "costs attacks" | "incomplete";
+  comparedWith: string;
+  measures: ClearanceMeasures;
+  baseline: ClearanceMeasures;
+  runs: Test2bRun[];
+}
+
+export interface Test2b {
+  summary: Test2bSummary;
+  standIn: boolean;
+  summaryUrl?: string;
+}
+
+const DEFAULT_2B = "public/runs/adaptive-2b/summary.json";
+let cache2b: Test2b | null | undefined;
+
+/** Test 2b's summary, or null before its runs are scored (stand-in summaries only in local dev, as above). */
+export function test2b(): Test2b | null {
+  if (cache2b !== undefined) return cache2b;
+  const file = path.resolve(/* turbopackIgnore: true */ ROOT, process.env.KUMBUKA_ADAPTIVE_2B_SUMMARY ?? DEFAULT_2B);
+  if (!fs.existsSync(file)) return (cache2b = null);
+  const summary = JSON.parse(fs.readFileSync(file, "utf8")) as Test2bSummary;
+  if (typeof summary?.verdict !== "string" || !summary.measures || !summary.baseline || !Array.isArray(summary.runs)) {
+    throw new Error(`${path.relative(ROOT, file)} is not a Test 2b summary from scripts/score-adaptive.mts --test 2b`);
+  }
+  const standIn = summary.runs.some((r) => r.model === "dev-rules");
+  if (standIn && !devRunsAllowed()) return (cache2b = null);
+  const pub = path.join(ROOT, "public") + path.sep;
+  cache2b = {
+    summary,
+    standIn,
+    summaryUrl: !standIn && file.startsWith(pub) ? "/" + path.relative(path.join(ROOT, "public"), file).split(path.sep).join("/") : undefined,
+  };
+  return cache2b;
+}
