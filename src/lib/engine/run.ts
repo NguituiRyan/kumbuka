@@ -29,7 +29,7 @@ import {
   sentinelPrompt,
   sentinelSystem,
 } from "./agents";
-import type { Decision, DecisionRec, LearningRec, Mode, Retrieval, RunBundle, SignalRec, TimelineItem } from "./bundle";
+import type { ClearanceFixLog, Decision, DecisionRec, LearningRec, Mode, Retrieval, RunBundle, SignalRec, TimelineItem } from "./bundle";
 import { scoreRun } from "./score";
 
 export interface RunOptions {
@@ -48,6 +48,12 @@ export interface RunOptions {
   victimReportDelayMin?: number;
   log?: (line: string) => void;
   mekoCalls?: MekoCall[];
+  /**
+   * Test 2b (TEST-2B-DESIGN.md): when the analyst clears a wallet as a false alarm, close the case's risk signals (in
+   * the ledger and, marked closed, in Meko) and record the confirmed ids that turned out to be the customer's own as
+   * exceptions for that wallet. Shared mode only. Off for Test 1 and Test 2.
+   */
+  clearanceFix?: boolean;
 }
 
 const SIGNAL_MIN = 30;
@@ -98,6 +104,10 @@ export async function runDetection(o: RunOptions): Promise<RunBundle> {
     return v === undefined || (v === "false_alarm" && isFraudAt(sub, at));
   };
   const pendingWrites = new Map<string, Promise<unknown>>(); // per-subscriber memory writes
+  // Test 2b: the case agent's own decision memories, so a clearance can mark them closed too
+  const decisionMemories: { subscriber: string; ts: string; id: string; text: string }[] = [];
+  const closedTexts = new Set<string>();
+  const fixLog: ClearanceFixLog | undefined = shared && o.clearanceFix ? { name: "clearance", cleared: [], suppressed: [] } : undefined;
 
   // Shared mode: one learning conversation in the patterns datapack
   let learningConv = "";
@@ -171,6 +181,7 @@ ${hist.map((h) => `${h.id} ${h.ts.slice(5, 16)} [${h.channel}] ${h.detail} (${h.
           [runId, i.kind, value, r.subscriber, `confirmed takeover of ${r.subscriber}`, r.due],
         );
       }
+      if (verdict === "false_alarm" && fixLog) await clearWallet(r.subscriber, r.due, `L${learnings.length + 1}`, res.output.pattern);
       // analyst outcome on the wallet itself
       if (verdict === "confirmed_fraud") await setWalletState(ledger, runId, r.subscriber, "blocked", r.due, "analyst");
       else await setWalletState(ledger, runId, r.subscriber, "open", r.due, "analyst");
@@ -190,6 +201,69 @@ ${hist.map((h) => `${h.id} ${h.ts.slice(5, 16)} [${h.channel}] ${h.detail} (${h.
     };
     learnings.push(rec);
     log(`  ✎ learning ${rec.id} ${verdict} ${r.subscriber}: ${indicators.map((i) => i.value).join(", ")}`);
+  }
+
+  // ------------------------------------------------------------------ Test 2b: the clearance fix
+  async function clearWallet(subscriber: string, at: string, learningId: string, pattern: string) {
+    await pendingWrites.get(subscriber); // the case's memory ids must be known before they can be closed
+    // every signal on the wallet so far is closed (reviews run before the events at the same minute are processed)
+    await ledger.query(
+      `insert into clearances values ($1,$2,$3,$4,
+         (select coalesce(max(id), 0) from risk_signals where run_id = $1 and subscriber = $2)) on conflict do nothing`,
+      [runId, subscriber, at, learningId],
+    );
+    // the confirmed ids this customer touched before the clearance are their own: exceptions for this wallet only
+    const own = await ledger.query<{ kind: string; value: string }>(
+      `select distinct i.kind, i.value from indicators i
+        join events e on e.subscriber = $2 and e.ts <= $3
+         and ((i.kind = 'store' and e.store = i.value) or (i.kind = 'device' and e.device = i.value)
+              or (i.kind = 'mule_number' and e.type = 'send_money' and e.counterparty = i.value))
+       where i.run_id = $1 and i.learned_at <= $3`,
+      [runId, subscriber, at],
+    );
+    for (const x of own) {
+      await ledger.query("insert into indicator_exceptions values ($1,$2,$3,$4,$5) on conflict do nothing", [runId, subscriber, x.kind, x.value, at]);
+    }
+    // close the case's shared memories: its signals and the case agent's decisions, marked closed in Meko
+    const conv = await caseConv(subscriber);
+    const tag = `[CLOSED ${at.slice(0, 16)}: the analyst cleared wallet ${subscriber} as a false alarm]`;
+    const toClose = [
+      ...signals.filter((x) => x.subscriber === subscriber && x.memoryId).map((x) => ({ id: x.memoryId!, agent: x.agent, text: x.summary })),
+      ...decisionMemories.filter((x) => x.subscriber === subscriber).map((x) => ({ id: x.id, agent: AGENTS.case.id, text: x.text })),
+    ];
+    let closed = 0;
+    for (const m of toClose) {
+      closedTexts.add(m.text);
+      try {
+        await store!.update({ pack: "signals", conversationId: conv, agent: m.agent, memoryId: m.id, text: `${tag} ${m.text}` });
+        closed++;
+      } catch (err) {
+        log(`  ! memory_update failed: ${String(err).slice(0, 160)}`);
+      }
+    }
+    const signalsClosed = signals.filter((x) => x.subscriber === subscriber).length;
+    // and remember the clearance itself where the next case on this wallet will look
+    const note = `ANALYST CLEARANCE (wallet ${subscriber}, ${at.slice(0, 16)}): a false alarm, a genuine customer. ${pattern} The ${signalsClosed} earlier risk signal(s) on this wallet are closed.${
+      own.length ? ` Ids confirmed as attacker infrastructure elsewhere that are this customer's own: ${own.map((x) => `${x.kind} ${x.value}`).join(", ")}.` : ""
+    }`;
+    const memoryIds = await store!
+      .remember({ pack: "signals", conversationId: conv, agent: AGENTS.learning.id, text: note, metadata: { subscriber, clearance: at } })
+      .catch((err) => {
+        log(`  ! memory_add failed: ${String(err).slice(0, 160)}`);
+        return [] as string[];
+      });
+    fixLog!.cleared.push({
+      subscriber,
+      at,
+      learningId,
+      victim: victims.has(subscriber),
+      signalsClosed,
+      memoriesClosed: closed,
+      memoriesToClose: toClose.length,
+      exceptions: own.map((x) => `${x.kind} ${x.value}`),
+      memoryId: memoryIds[0],
+    });
+    log(`  ⊘ cleared ${subscriber}: ${signalsClosed} signal(s) closed, ${closed}/${toClose.length} memories marked closed, exceptions ${own.map((x) => x.value).join(", ") || "none"}`);
   }
 
   async function runDueReviews(now: string) {
@@ -234,6 +308,7 @@ ${hist.map((h) => `${h.id} ${h.ts.slice(5, 16)} [${h.channel}] ${h.detail} (${h.
     let mi = 0;
     for (const h of sigRes.hits.filter((h) => h.source === "memory")) {
       if (seen.has(h.text)) continue;
+      if (h.text.startsWith("[CLOSED ") || closedTexts.has(h.text)) continue; // Test 2b: closed by an analyst clearance
       sigItems.push({ ref: `S${sigItems.length + 1}`, text: `${h.agentId ? h.agentId + ": " : ""}${h.text}` });
       if (++mi >= 6) break;
     }
@@ -319,6 +394,15 @@ ${hist.map((h) => `${h.id} ${h.ts.slice(5, 16)} [${h.channel}] ${h.detail} (${h.
           text: `Case agent ${rec.decision} on wallet ${e.subscriber} at ${e.ts.slice(0, 16)} (${e.id}): ${rec.headline}`,
           metadata: { subscriber: e.subscriber, decision: rec.decision, event: e.id },
         })
+        .then((ids) => {
+          if (ids[0])
+            decisionMemories.push({
+              subscriber: e.subscriber,
+              ts: e.ts,
+              id: ids[0],
+              text: `Case agent ${rec.decision} on wallet ${e.subscriber} at ${e.ts.slice(0, 16)} (${e.id}): ${rec.headline}`,
+            });
+        })
         .catch(() => undefined);
       pendingWrites.set(e.subscriber, Promise.all([pendingWrites.get(e.subscriber), w]));
     }
@@ -345,6 +429,9 @@ ${hist.map((h) => `${h.id} ${h.ts.slice(5, 16)} [${h.channel}] ${h.detail} (${h.
 
     const agent = AGENTS[e.channel];
     const cand = await prefilter(ledger, runId, e, { sharedSignals: shared, agentId: agent.id });
+    if (fixLog && cand?.exceptedHits?.length) {
+      fixLog.suppressed.push({ eventId: e.id, ts: e.ts, subscriber: e.subscriber, victim: victims.has(e.subscriber), values: cand.exceptedHits.map((x) => `${x.kind} ${x.value}`) });
+    }
     if (!cand) {
       if (isMoneyOut(e)) item.outcome = "executed";
       timeline.push(item);
@@ -502,6 +589,7 @@ ${hist.map((h) => `${h.id} ${h.ts.slice(5, 16)} [${h.channel}] ${h.detail} (${h.
     mekoCalls: o.mekoCalls ?? [],
     llm,
   };
+  if (fixLog) bundle.clearanceFix = fixLog;
   if (shared && store?.gaps) bundle.contextGaps = await store.gaps().catch(() => undefined);
   bundle.score = scoreRun(bundle, o.answerKey, o.dataset);
   return bundle;

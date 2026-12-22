@@ -4,6 +4,8 @@
  *
  *   npx tsx scripts/score-adaptive.mts                      # public/runs/adaptive → public/runs/adaptive/summary.json
  *   npx tsx scripts/score-adaptive.mts --dir runs-dev --out runs-dev/adaptive-summary.json   # wiring tests only
+ *   npx tsx scripts/score-adaptive.mts --test 2b             # Test 2b (TEST-2B-DESIGN.md): public/runs/adaptive-2b,
+ *                                                            # shared-t2b-N runs against Test 2's shared runs
  *
  * Runs are paired by number: isolated-t2-1 with shared-t2-1, and so on. The definitions are Test 1's (scoreRun in
  * src/lib/engine/score.ts), with one change for a 28-day run: only Kumbuka's actions at or after a case's first
@@ -20,8 +22,16 @@ const { values } = parseArgs({
     dir: { type: "string", default: "public/runs/adaptive" },
     out: { type: "string" },
     data: { type: "string", default: "data/adaptive" },
+    /** "2b": score Test 2b's shared-t2b-N runs against Test 2's shared runs (TEST-2B-DESIGN.md) */
+    test: { type: "string", default: "2" },
+    /** Test 2b: Test 2's runs, rescored here with the same code to compare with */
+    baseline: { type: "string", default: "public/runs/adaptive" },
+    /** Test 2b wiring tests: file names to score (a regular expression) */
+    files: { type: "string" },
   },
 });
+const t2b = values.test === "2b";
+if (t2b && !process.argv.includes("--dir")) values.dir = "public/runs/adaptive-2b";
 const root = process.cwd();
 const dataset: Dataset = JSON.parse(readFileSync(join(root, values.data, "dataset.json"), "utf8"));
 const key: AnswerKey = JSON.parse(readFileSync(join(root, values.data, "answer-key.json"), "utf8"));
@@ -31,13 +41,14 @@ const byTs = (a: { ts: string }, b: { ts: string }) => (a.ts < b.ts ? -1 : a.ts 
 
 // ---------------------------------------------------------------- the runs
 const dir = join(root, values.dir);
-const files = existsSync(dir) ? readdirSync(dir).filter((f) => /^(shared|isolated)-t2-\d+\.json$/.test(f)) : [];
+const pattern = new RegExp(values.files ?? (t2b ? "^shared-t2b-\\d+\\.json$" : "^(shared|isolated)-t2-\\d+\\.json$"));
+const files = existsSync(dir) ? readdirSync(dir).filter((f) => pattern.test(f)) : [];
 const runs = files
   .map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")) as RunBundle)
   .filter((b) => (values.dir === "runs-dev" ? true : b.model !== "dev-rules"))
   .sort((a, b) => (a.id < b.id ? -1 : 1));
 if (!runs.length) {
-  console.log(`no Test 2 runs in ${values.dir}`);
+  console.log(`no Test ${values.test} runs in ${values.dir}`);
   process.exit(0);
 }
 
@@ -137,6 +148,33 @@ function scoreOne(run: RunBundle) {
       .map((c) => c.id),
     costNeedingFix: rows.filter((r) => g2.some((c) => c.id === r.caseId) && r.dependsOnFix).map((r) => r.caseId),
   };
+  // Test 2b (pre-registered in TEST-2B-DESIGN.md): the genuine planted wallets the analyst cleared, and any attack the
+  // clearance fix may have let through (its victim was cleared before the attack, or a lookup hit on it was left out).
+  const fix = run.clearanceFix;
+  const clearedG2 = g2.filter((c) => cleared.has(c.subscriber)).map((c) => c.id);
+  // Test 2b's primary measure. A review runs before the events of its minute, so a decision in the same minute as
+  // the clearance came after it (Test 2's post-hoc check used "later than" and missed those).
+  const heldAgain = g2
+    .filter((c) => cleared.has(c.subscriber) && run.decisions.some((d) => d.subscriber === c.subscriber && d.decision !== "ALLOW" && d.ts >= cleared.get(c.subscriber)!))
+    .map((c) => c.id);
+  const fixTraceOnMissed = inPhase(2, "attack")
+    .filter((c) => !row(c.id).stopped)
+    .filter((c) => fix && (fix.cleared.some((x) => x.subscriber === c.subscriber) || fix.suppressed.some((x) => x.subscriber === c.subscriber)))
+    .map((c) => c.id);
+  const test2b = fix
+    ? {
+        clearedPlantedGenuine: clearedG2,
+        clearances: fix.cleared.length,
+        clearancesOnLaterVictims: fix.cleared.filter((x) => x.victim).map((x) => x.subscriber),
+        signalsClosed: fix.cleared.reduce((t, x) => t + x.signalsClosed, 0),
+        memoriesClosed: fix.cleared.reduce((t, x) => t + x.memoriesClosed, 0),
+        memoriesToClose: fix.cleared.reduce((t, x) => t + x.memoriesToClose, 0),
+        exceptions: fix.cleared.reduce((t, x) => t + x.exceptions.length, 0),
+        lookupHitsLeftOut: fix.suppressed.length,
+        lookupHitsLeftOutOnVictims: fix.suppressed.filter((x) => x.victim).map((x) => x.subscriber),
+        missedAttacksWithFixTrace: fixTraceOnMissed,
+      }
+    : undefined;
   return {
     id: run.id,
     mode: run.mode,
@@ -177,6 +215,8 @@ function scoreOne(run: RunBundle) {
       genuineAsked: p1g.filter((r) => r.askedToVerify).length,
     },
     postHoc,
+    ...(t2b ? { clearance: { cleared: clearedG2, heldAgain } } : {}),
+    ...(test2b ? { test2b } : {}),
     cases: rows,
   };
 }
@@ -275,18 +315,88 @@ else if (pairs.every((p) => p.shared > p.isolated) && S.p2KesLost < I.p2KesLost)
   stops = `Shared memory stopped more adaptive attacks in every pair (${S.p2Stopped} of ${S.p2Attacks} against ${I.p2Stopped} of ${I.p2Attacks}) and lost less money (KES ${S.p2KesLost.toLocaleString("en-KE")} against ${I.p2KesLost.toLocaleString("en-KE")}).`;
 else if (pairs.every((p) => p.shared < p.isolated)) stops = `Isolated agents stopped more adaptive attacks in every pair (${I.p2Stopped} of ${I.p2Attacks} against ${S.p2Stopped} of ${S.p2Attacks}).`;
 else stops = `No consistent difference in adaptive attacks stopped (shared ${S.p2Stopped} of ${S.p2Attacks}, isolated ${I.p2Stopped} of ${I.p2Attacks}).`;
-const verdict = `${stops} ${cost}`;
+// ---------------------------------------------------------------- Test 2b's pre-registered verdict (TEST-2B-DESIGN.md)
+function verdict2b() {
+  // Test 2's three shared runs, scored with this same code
+  const bdir = join(root, values.baseline);
+  const baseRuns = readdirSync(bdir)
+    .filter((f) => /^shared-t2-\d+\.json$/.test(f))
+    .map((f) => scoreOne(JSON.parse(readFileSync(join(bdir, f), "utf8")) as RunBundle));
+  const bsum = (f: (r: Scored) => number) => baseRuns.reduce((t, r) => t + f(r), 0);
+  const tsum = (f: (r: Scored) => number) => scored.filter((r) => r.mode === "shared").reduce((t, r) => t + f(r), 0);
+  const measures = (sum: typeof bsum, runs: number) => ({
+    runs,
+    heldAgainAfterClearance: sum((r) => r.clearance!.heldAgain.length),
+    clearedPlantedGenuine: sum((r) => r.clearance!.cleared.length),
+    stillHeldAtEnd: sum((r) => r.postHoc.stillHeldAtEnd.length),
+    stillBlockedAtEnd: sum((r) => r.postHoc.stillBlockedAtEnd.length),
+    genuinePlanted: sum(() => inPhase(2, "benign").length),
+    p2Stopped: sum((r) => r.p2.stopped),
+    p2Attacks: sum((r) => r.p2.attacks),
+    p2KesLost: sum((r) => r.p2.kesLost),
+    touchHurt: sum((r) => r.p2.touchHurt),
+    touch: sum((r) => r.p2.touch),
+    mimicHurt: sum((r) => r.p2.mimicHurt),
+    mimic: sum((r) => r.p2.mimic),
+    otherGenuineHeld: sum((r) => r.p2.otherGenuineHeld),
+    p1Stopped: sum((r) => r.p1.stopped),
+    p1Attacks: sum((r) => r.p1.attacks),
+    costUsd: Math.round(sum((r) => r.llm.costUsd) * 100) / 100,
+  });
+  const base = measures(bsum, baseRuns.length);
+  const now = measures(tsum, scored.filter((r) => r.mode === "shared").length);
+  const shared = scored.filter((r) => r.mode === "shared" && r.test2b);
+  const n = shared.length;
+  const reheld = now.heldAgainAfterClearance;
+  const cleared = now.clearedPlantedGenuine;
+  const traced = shared.flatMap((r) => r.test2b!.missedAttacksWithFixTrace.map((c) => `${c} (run ${r.n})`));
+  const guardrail = now.p2Stopped >= 26 && traced.length === 0;
+  let outcome: "works" | "partly" | "does not work" | "costs attacks" | "incomplete";
+  if (n < 3) outcome = "incomplete";
+  else if (!guardrail) outcome = "costs attacks";
+  // thresholds fixed in TEST-2B-DESIGN.md against Test 2's 31: at most half, at most three quarters
+  else if (reheld <= 15) outcome = "works";
+  else if (reheld <= 23) outcome = "partly";
+  else outcome = "does not work";
+  const lead = {
+    works: "The clearance fix works on this data.",
+    partly: "The clearance fix helps, but fewer than half the repeat holds went away.",
+    "does not work": "The clearance fix does not work as built.",
+    "costs attacks": "The clearance fix cost adaptive attacks, so it fails its guardrail.",
+    incomplete: "Incomplete: fewer than three runs.",
+  }[outcome];
+  const text =
+    `${lead} Genuine customers held again after the analyst cleared them: ${reheld} of ${cleared} cleared (Test 2: ${base.heldAgainAfterClearance} of ${base.clearedPlantedGenuine}). ` +
+    `Genuine planted wallets still held on day 28: ${now.stillHeldAtEnd} of ${now.genuinePlanted} (Test 2: ${base.stillHeldAtEnd} of ${base.genuinePlanted}). ` +
+    `Adaptive attacks stopped: ${now.p2Stopped} of ${now.p2Attacks} (Test 2: ${base.p2Stopped} of ${base.p2Attacks})${traced.length ? `; missed with the fix involved: ${traced.join(", ")}` : ""}. ` +
+    `The first hold is unchanged by design: touch customers blocked, asked to verify or held ${now.touchHurt} of ${now.touch} (Test 2: ${base.touchHurt} of ${base.touch}), look-alikes ${now.mimicHurt} of ${now.mimic} (Test 2: ${base.mimicHurt} of ${base.mimic}).`;
+  return { outcome, text, measures: now, baseline: base, missedWithFixTrace: traced };
+}
+const v2b = t2b ? verdict2b() : undefined;
+const verdict = v2b ? v2b.text : `${stops} ${cost}`;
 
-const summary = {
-  test: "Test 2: adaptive crews",
-  design: "TEST-2-DESIGN.md",
-  scoredAt: new Date().toISOString(),
-  verdict,
-  pairs,
-  totals,
-  blocklist,
-  runs: scored,
-};
+const summary = t2b
+  ? {
+      test: "Test 2b: the clearance fix (exploratory)",
+      design: "TEST-2B-DESIGN.md",
+      scoredAt: new Date().toISOString(),
+      verdict,
+      outcome: v2b!.outcome,
+      comparedWith: `${values.baseline} (Test 2's shared runs, rescored with this code)`,
+      measures: v2b!.measures,
+      baseline: v2b!.baseline,
+      runs: scored,
+    }
+  : {
+      test: "Test 2: adaptive crews",
+      design: "TEST-2-DESIGN.md",
+      scoredAt: new Date().toISOString(),
+      verdict,
+      pairs,
+      totals,
+      blocklist,
+      runs: scored,
+    };
 
 const out = join(root, values.out ?? join(values.dir, "summary.json"));
 mkdirSync(dirname(out), { recursive: true });
@@ -294,7 +404,13 @@ writeFileSync(out, JSON.stringify(summary, null, 1));
 
 // ---------------------------------------------------------------- print
 const pad = (s: string | number, w: number) => String(s).padEnd(w);
-console.log(`Test 2 · ${runs.length} run(s)\n${verdict}\n`);
+console.log(`Test ${values.test} · ${runs.length} run(s)\n${verdict}\n`);
+if (t2b)
+  for (const r of scored)
+    if (r.test2b)
+      console.log(
+        `${r.id}: cleared ${r.test2b.clearedPlantedGenuine.length} planted genuine (${r.test2b.clearances} clearances, ${r.test2b.clearancesOnLaterVictims.length} on later victims), held again ${r.postHoc.actedOnAfterClearance.join(",") || "none"}; ${r.test2b.signalsClosed} signals closed, ${r.test2b.memoriesClosed}/${r.test2b.memoriesToClose} memories marked closed, ${r.test2b.exceptions} exceptions, ${r.test2b.lookupHitsLeftOut} lookup hits left out (${r.test2b.lookupHitsLeftOutOnVictims.length} on victims)`,
+      );
 for (const r of scored)
   console.log(
     `${pad(r.id, 14)} [post hoc: still held at end ${r.postHoc.stillHeldAtEnd.length}/${inPhase(2, "benign").length}, re-acted after clearance ${r.postHoc.actedOnAfterClearance.length}, cost needing id fix ${r.postHoc.costNeedingFix.join(",") || 0}] stopped ${r.p2.stopped}/${r.p2.attacks} (returning ${r.p2.returningStopped}/${r.p2.returning}, new ${r.p2.newCrewStopped}/${r.p2.newCrew}, via lookup ${r.p2.stoppedViaIndicator}, needing the id fix ${r.p2.stoppedNeedingFix}) lost KES ${r.p2.kesLost.toLocaleString()} · touch hurt ${r.p2.touchHurt}/${r.p2.touch} · mimic hurt ${r.p2.mimicHurt}/${r.p2.mimic} · other genuine held ${r.p2.otherGenuineHeld} · phase 1 ${r.p1.stopped}/${r.p1.attacks} · $${r.llm.costUsd.toFixed(3)}`,

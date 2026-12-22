@@ -33,6 +33,8 @@ export interface ContextStore {
   trackTokens(a: { pack: Pack; conversationId: string; name: string; model: string; inputTokens: number; outputTokens: number }): Promise<void>;
   putArtifact(a: { pack: Pack; conversationId: string; agent: string; filename: string; markdown: string }): Promise<string | undefined>;
   promote(a: { pack: Pack; conversationId: string; agent: string; memoryIds: string[] }): Promise<boolean>;
+  /** Replace a memory's text; only the agent that wrote it may (Test 2b's clearance fix). */
+  update(a: { pack: Pack; conversationId: string; agent: string; memoryId: string; text: string }): Promise<void>;
   /** Meko's Context Gaps report: searches that came back empty or weak (Cloud over MCP, open source over REST). */
   gaps?(): Promise<{ pack: Pack; report: unknown }[]>;
 }
@@ -129,6 +131,16 @@ export class MekoStore implements ContextStore {
     return r.contentHash || r.artifactId || undefined;
   }
 
+  async update(a: Parameters<ContextStore["update"]>[0]) {
+    await this.meko.updateMemory({
+      datapackId: this.datapackIds[a.pack],
+      conversationId: a.conversationId,
+      agentId: a.agent,
+      memoryId: a.memoryId,
+      text: a.text,
+    });
+  }
+
   async promote(a: Parameters<ContextStore["promote"]>[0]) {
     if (!a.memoryIds.length) return false;
     try {
@@ -196,6 +208,12 @@ export class DevStore implements ContextStore {
   async trackTokens() {}
   async putArtifact() {
     return undefined;
+  }
+  async update(a: Parameters<ContextStore["update"]>[0]) {
+    const it = this.items.find((i) => i.id === a.memoryId && i.pack === a.pack);
+    if (!it) throw new Error(`no memory ${a.memoryId}`);
+    if (it.agent !== a.agent) throw new Error("only the agent that wrote a memory may update it");
+    it.text = a.text;
   }
   async promote() {
     return true;

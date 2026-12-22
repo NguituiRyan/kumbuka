@@ -7,7 +7,7 @@ import { distanceNote, km } from "../geo";
 import type { Channel, WalletEvent } from "../types";
 import { MONEY_OUT_TYPES } from "../types";
 import type { Ledger, Profile } from "./ledger";
-import { deviceReuse, lookupIndicators, openSignals, profile, recentEvents } from "./ledger";
+import { deviceReuse, indicatorExceptions, lastClearance, lookupIndicators, openSignals, profile, recentEvents } from "./ledger";
 import type { SqlLookup } from "./bundle";
 
 export const AGENTS: Record<Channel | "case" | "learning", { id: string; name: string; role: string }> = {
@@ -32,6 +32,8 @@ export interface Candidate {
   sql: SqlLookup[];
   profile: Profile;
   indicatorHits: { kind: string; value: string; case_ref: string; note: string }[];
+  /** Test 2b: lookup hits left out because the analyst cleared this customer's own use of the id. */
+  exceptedHits?: { kind: string; value: string; cleared_at: string }[];
 }
 
 export async function prefilter(
@@ -59,11 +61,38 @@ select percentile_cont(0.5) within group (order by amount), sum(amount) from eve
   });
 
   // learned indicators (confirmed stores / devices / mule numbers)
-  const indicatorHits = await lookupIndicators(ledger, runId, [
+  const allHits = await lookupIndicators(ledger, runId, [
     { kind: "store", value: e.store },
     { kind: "device", value: e.device },
     { kind: "mule_number", value: e.type === "send_money" ? e.counterparty : undefined },
   ]);
+  // Test 2b: an id the analyst found to be this customer's own, when clearing the wallet, no longer counts as a hit
+  // on this wallet (it still does on every other wallet). Without the clearance fix there are no exceptions.
+  const exceptions = await indicatorExceptions(ledger, runId, e.subscriber, e.ts);
+  const excepted = exceptions.filter((x) => allHits.some((h) => h.kind === x.kind && h.value === x.value));
+  const indicatorHits = allHits.filter((h) => !excepted.some((x) => x.kind === h.kind && x.value === h.value));
+  if (excepted.length) {
+    sql.push({
+      label: "Analyst exceptions on this wallet",
+      sql: "select kind, value, cleared_at from indicator_exceptions\n where run_id = $1 and subscriber = $2 and cleared_at <= $3",
+      result: excepted.map((x) => `${x.kind} ${x.value} (cleared ${x.cleared_at.slice(5, 16)})`).join("; "),
+    });
+    facts.push(
+      ...excepted.map(
+        (x) =>
+          `${x.kind} ${x.value} is confirmed attacker infrastructure elsewhere, but the analyst found it is this customer's own (cleared ${x.cleared_at.slice(5, 16)})`,
+      ),
+    );
+  }
+  const cleared = await lastClearance(ledger, runId, e.subscriber, e.ts);
+  if (cleared) {
+    sql.push({
+      label: "Analyst clearance",
+      sql: "select max(cleared_at) from clearances where run_id = $1 and subscriber = $2 and cleared_at <= $3",
+      result: `cleared as a false alarm at ${cleared.slice(5, 16)}`,
+    });
+    facts.push(`The analyst reviewed this wallet at ${cleared.slice(5, 16)} and cleared it as a false alarm (a genuine customer); risk signals raised before then are closed`);
+  }
   if (indicatorHits.length) {
     sql.push({
       label: "Confirmed-indicator lookup",
@@ -199,7 +228,7 @@ select percentile_cont(0.5) within group (order by amount), sum(amount) from eve
       ...open.map((s) => `Open signal from ${s.agent} at ${s.ts.slice(5, 16)}: ${s.summary}`),
     );
   }
-  return { reason, facts, sql, profile: p, indicatorHits };
+  return { reason, facts, sql, profile: p, indicatorHits, ...(excepted.length ? { exceptedHits: excepted } : {}) };
 }
 
 // ---------------------------------------------------------------------------------------------

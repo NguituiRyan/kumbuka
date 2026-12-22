@@ -40,6 +40,15 @@ create table if not exists wallet_state (
   run_id text, subscriber text, state text, since timestamptz, decision_id text,
   primary key (run_id, subscriber)
 );
+-- Test 2b's clearance fix (TEST-2B-DESIGN.md). Empty unless a run is made with --fix clearance.
+create table if not exists clearances (
+  run_id text, subscriber text, cleared_at timestamptz, case_ref text, closed_through integer,
+  primary key (run_id, subscriber, cleared_at)
+);
+create table if not exists indicator_exceptions (
+  run_id text, subscriber text, kind text, value text, cleared_at timestamptz,
+  primary key (run_id, subscriber, kind, value)
+);
 `;
 
 export async function openLedger(): Promise<Ledger> {
@@ -79,6 +88,8 @@ export async function resetRun(ledger: Ledger, runId: string) {
   await ledger.query("delete from risk_signals where run_id = $1", [runId]);
   await ledger.query("delete from indicators where run_id = $1", [runId]);
   await ledger.query("delete from wallet_state where run_id = $1", [runId]);
+  await ledger.query("delete from clearances where run_id = $1", [runId]);
+  await ledger.query("delete from indicator_exceptions where run_id = $1", [runId]);
 }
 
 export async function loadSubscribers(ledger: Ledger, subs: Subscriber[]) {
@@ -182,10 +193,33 @@ export async function lookupIndicators(ledger: Ledger, runId: string, values: { 
   return out;
 }
 
+/**
+ * Test 2b: the confirmed ids the analyst found were this customer's own when clearing the wallet. Empty unless the
+ * run uses the clearance fix.
+ */
+export async function indicatorExceptions(ledger: Ledger, runId: string, subscriber: string, before: string) {
+  return ledger.query<{ kind: string; value: string; cleared_at: string }>(
+    "select kind, value, cleared_at::text cleared_at from indicator_exceptions where run_id = $1 and subscriber = $2 and cleared_at <= $3",
+    [runId, subscriber, before],
+  );
+}
+
+/** Test 2b: when the analyst last cleared this wallet as a false alarm, if ever (only with the clearance fix). */
+export async function lastClearance(ledger: Ledger, runId: string, subscriber: string, before: string) {
+  const [r] = await ledger.query<{ at: string | null }>(
+    "select max(cleared_at)::text at from clearances where run_id = $1 and subscriber = $2 and cleared_at <= $3",
+    [runId, subscriber, before],
+  );
+  return r?.at ?? null;
+}
+
 export async function openSignals(ledger: Ledger, runId: string, subscriber: string, before: string, agent?: string) {
   return ledger.query<{ ts: string; agent: string; channel: string; kind: string; severity: number; summary: string; event_id: string; memory_id: string | null }>(
     `select ts::text ts, agent, channel, kind, severity, summary, event_id, memory_id from risk_signals
       where run_id = $1 and subscriber = $2 and ts <= $3 and ts > ($3::timestamptz - interval '72 hours')
+        -- Test 2b: a signal that existed when the analyst cleared the wallet is closed (no rows without the fix)
+        and id > coalesce((select max(c.closed_through) from clearances c
+                            where c.run_id = $1 and c.subscriber = $2 and c.cleared_at <= $3), 0)
       ${agent ? "and agent = $4" : ""} order by ts asc`,
     agent ? [runId, subscriber, before, agent] : [runId, subscriber, before],
   );

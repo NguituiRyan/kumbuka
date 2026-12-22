@@ -5,6 +5,8 @@
  *   npx tsx scripts/run.mts --mode isolated
  *   npx tsx scripts/run.mts --mode shared --data data/adaptive --to 28 --out public/runs/adaptive --id shared-t2-1
  *                                                   # Test 2 (adaptive crews, see TEST-2-DESIGN.md)
+ *   npx tsx scripts/run.mts --mode shared --data data/adaptive --to 28 --out public/runs/adaptive-2b --id shared-t2b-1 \
+ *     --fix clearance                               # Test 2b (exploratory, see TEST-2B-DESIGN.md)
  *   npx tsx scripts/run.mts --mode shared --dev     # wiring test: no keys, rule stand-ins (never published)
  *   npx tsx scripts/run.mts --mode shared --stand-in-model --env .env.meko-local
  *                                                   # real Meko (here the open-source build), rule stand-ins for the
@@ -45,8 +47,13 @@ const { values } = parseArgs({
     /** datapack ids for this run, over the env file's (each repeat needs its own empty pair) */
     signals: { type: "string" },
     patterns: { type: "string" },
+    /** "clearance": Test 2b's fix (shared mode only) */
+    fix: { type: "string" },
   },
 });
+if (values.fix && values.fix !== "clearance") throw new Error(`unknown --fix ${values.fix} (only "clearance")`);
+const clearanceFix = values.fix === "clearance";
+if (clearanceFix && values.mode === "isolated") throw new Error("--fix clearance needs shared mode (only shared mode has analyst reviews)");
 loadEnv(values.env);
 const mode = values.mode === "isolated" ? "isolated" : "shared";
 const dev = values.dev;
@@ -100,7 +107,9 @@ console.log(`run ${runId}: mode=${mode} store=${store?.kind ?? "none"} ledger=${
 const t0 = Date.now();
 const bundle = await runDetection({
   runId,
-  label: values.label ?? (mode === "shared" ? "Kumbuka: shared memory" : "Isolated agents (no shared memory)"),
+  label:
+    values.label ??
+    (mode === "shared" ? (clearanceFix ? "Kumbuka: shared memory + clearance fix (Test 2b, exploratory)" : "Kumbuka: shared memory") : "Isolated agents (no shared memory)"),
   mode,
   dataset,
   answerKey,
@@ -112,6 +121,7 @@ const bundle = await runDetection({
   toDay: Number(values.to),
   mekoCalls,
   log: (l) => console.log(l),
+  clearanceFix,
 });
 if (standInModel) bundle.model = "dev-rules";
 await ledger.close();
@@ -139,6 +149,12 @@ console.log(
 console.log(`genuine wallets blocked: ${s.genuineWalletsBlocked} · stepped up: ${s.genuineWalletsSteppedUp}`);
 console.log(`LLM: ${bundle.llm.calls} calls, ${bundle.llm.inputTokens} in / ${bundle.llm.outputTokens} out tokens, $${bundle.llm.costUsd.toFixed(4)}`);
 console.log(`Meko calls: ${mekoCalls.length} (${mekoCalls.filter((c) => !c.ok).length} failed)`);
+if (bundle.clearanceFix) {
+  const f = bundle.clearanceFix;
+  console.log(
+    `clearance fix: ${f.cleared.length} clearance(s) (${f.cleared.filter((c) => c.victim).length} on a later victim), ${f.cleared.reduce((t, c) => t + c.memoriesClosed, 0)}/${f.cleared.reduce((t, c) => t + c.memoriesToClose, 0)} memories marked closed, ${f.suppressed.length} lookup hit(s) left out (${f.suppressed.filter((x) => x.victim).length} on victims)`,
+  );
+}
 for (const c of s.cases) {
   console.log(
     `  ${c.caseId.padEnd(4)} ${c.kind.padEnd(7)} ${c.subscriber} ${c.firstAction ? `${c.firstAction.decision}@step${c.firstAction.stepIndex}` : "no action"}${

@@ -139,7 +139,26 @@ export interface RunBundle {
   contextGaps?: { pack: string; report: unknown }[];
   /** After the run: the analyst answered Meko's open Context Gaps with what the case turned out to be (Teach). */
   gapsTaught?: { at: string; items: TaughtGap[]; mekoCalls?: number; failedCalls?: number };
+  /** Test 2b only: what the clearance fix did (TEST-2B-DESIGN.md). */
+  clearanceFix?: ClearanceFixLog;
   score?: Score;
+}
+
+/** Test 2b: each analyst clearance, and every lookup hit the fix left out because of an exception. */
+export interface ClearanceFixLog {
+  name: "clearance";
+  cleared: {
+    subscriber: string;
+    at: string;
+    learningId: string;
+    victim: boolean; // a wallet whose takeover had not begun yet when it was cleared
+    signalsClosed: number;
+    memoriesClosed: number;
+    memoriesToClose: number;
+    exceptions: string[];
+    memoryId?: string;
+  }[];
+  suppressed: { eventId: string; ts: string; subscriber: string; victim: boolean; values: string[] }[];
 }
 
 /** One Context Gap the analyst answered, with the best match Meko found for the same question before and after. */

@@ -168,6 +168,8 @@ instead of `selflearning_shortfalls`, and Kumbuka reads whichever one is there.
    ```
    The published runs (three per mode) made 1,549 Meko calls, none failed, and cost USD 0.65 in model calls in all:
    about 7.5 minutes per isolated run and 21–25 minutes per shared run against open-source Meko.
+6. **Test 2b** (the clearance fix, exploratory; see `TEST-2B-DESIGN.md`): the same shared run with `--fix clearance`,
+   `--out public/runs/adaptive-2b --id shared-t2b-1`, then `npx tsx scripts/score-adaptive.mts --test 2b`.
 
 ### Demo video
 
@@ -286,7 +288,8 @@ new number). Names, numbers, stores and paybills are invented and phone numbers 
   blocklist catches too.
 - Kumbuka learns what to block, not who to let through: when the analyst clears a genuine customer the wallet reopens,
   but the case's shared signals stay open and the sentinels hold it again. Closing a cleared case's signals and
-  remembering the exception is the missing piece.
+  remembering the exception is the missing piece. Test 2b (pre-registered in `TEST-2B-DESIGN.md`, runs from 23 Dec)
+  tries that fix.
 - In Test 2 the agents alone are a floor by construction, they get no memory or analyst of their own (so sharing and
   learning are not separated), and the crews' phones and mule numbers were seen on wallets already held.
 - A real deployment needs live feeds from the operator's SIM, device, care and payment systems, and the right to act on them.

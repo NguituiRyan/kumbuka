@@ -263,6 +263,17 @@ export class MekoClient {
     return results.map((x) => String(x.id ?? "")).filter(Boolean);
   }
 
+  /** Replace a memory's text (only the agent that wrote it may). Test 2b marks a cleared case's signals closed. */
+  async updateMemory(a: { datapackId: string; conversationId: string; agentId: string; memoryId: string; text: string }) {
+    return this.call<Json>("memory_update", {
+      datapack_id: a.datapackId,
+      conversation_id: a.conversationId,
+      agent_id: a.agentId,
+      memory_id: a.memoryId,
+      text: a.text,
+    });
+  }
+
   /** Move memories into Collective Memory (owner/maintainer only, one-way). */
   async promote(a: { datapackId: string; conversationId: string; agentId: string; memoryIds: string[] }) {
     return this.call<Json>("memory_promote", {
