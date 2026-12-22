@@ -1,0 +1,10 @@
+{"samples":16,"scale":50,"width":1440,"height":810,"jobs":1,"note":"check 1: every plate + one frame of each clip, 720x405",
+ "scenes":[
+ {"name":"k-p1","file":"film/blender/kb_table.py","stills":[1]},
+ {"name":"k-set","file":"film/blender/kb_plates.py","stills":[1,2,3,4,5,6,7,8,9,10,11,12,13],"jobs":3},
+ {"name":"k-thread","file":"film/blender/kb_plates.py","args":["thread"],"stills":[6],"alpha":true},
+ {"name":"k-c1","file":"film/blender/kb_c1.py","stills":[70]},
+ {"name":"k-c2","file":"film/blender/kb_c2.py","stills":[20]},
+ {"name":"k-c3","file":"film/blender/kb_c3.py","stills":[24]},
+ {"name":"k-c4","file":"film/blender/kb_c4.py","stills":[56]},
+ {"name":"k-c5","file":"film/blender/kb_c5.py","stills":[72]}]}
