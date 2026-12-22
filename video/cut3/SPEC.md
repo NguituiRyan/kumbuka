@@ -105,19 +105,17 @@ Who does what, the registry blocks to start from, the critic loop and the GitHub
    after Test 2b is published. Write the anchors JSON the way cut 2 did (`video/screens/anchors.json`).
 2. **Narration.** Run Kokoro on 01–13 now that the text is fixed, then 12b and 14 once the outcome is known. Measure
    each wav, then set the beat times in `beats.json`.
-3. **The 3D set.** Build it as one three.js scene (`compositions/set.html`), drawn from timeline time in an `hf-seek`
+3. **The 3D set.** Now Blender plates and clips rendered in the cloud (see SHOTS.md); this step's original plan was one three.js scene (`compositions/set.html`), drawn from timeline time in an `hf-seek`
    listener. Hero props are modelled in Blender 5.0 and exported as GLB into `assets/models/` (milk churn, phone,
    headset, till, monitor). Booth walls, the well and the tokens are built in code. Snapshot each pose before
    animating.
 4. **Monitor shots.** One sub-composition per product beat (A2, Meko, /adaptive, Test 2b, limits): the screenshot is
    a texture on the monitor plane, with callouts that track the anchors.
-5. **Music.** The bed is local MusicGen (`facebook/musicgen-small`, already in the Hugging Face cache), prompt "sparse
-   warm pulse, soft kalimba motif, low strings, 96 bpm, tense then resolving". It is ducked to 0.14 under the voice
-   and opens at the walls' fall (36 s).
-6. **Effects.** They are still open: no local sound-effect files are licensed for this film. Either use foley from
-   Ryan's earlier projects whose licence is known, or get a yes to download CC0 effects from Openverse (each file
-   named, with its source and size, before downloading). Without either, there are no effects; the bed and the
-   voice carry it.
+5. **Music.** A CC0 track only (SESSION-RULES, 22 Dec 12:02): no MusicGen, whose model licence is non-commercial,
+   and no HeyGen. It is ducked to 0.14 under the voice and opens at the walls' fall (36 s). The source page and licence
+   go in `film/audio/LICENSE-music.md`.
+6. **Effects.** From `film-studio/kit/sfx` (Pixabay licence, credits in `kit/sfx/CREDITS.md`), only on visible
+   actions (sound.md section 4).
 7. **Checks and review.** Run `hyperframes check`, then the critic loop in TEAM.md (round 0 on stills, up to three
    on cuts), then REVIEW.md. Check the frames at 375 px, then do the delivery render, the .srt and the thumbnail.
 8. **Laptop.** Renders, snapshots and Blender run on GitHub Actions, not the laptop. Local previews only, with

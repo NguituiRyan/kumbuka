@@ -36,7 +36,7 @@ The shop's story is the film's story, and the 3D set shows why memory matters in
 - **Look:** a lit tabletop set in matte clay and brushed steel, in the dashboard's ink (#0f1115) with a warm key light.
   Each booth carries its channel's own colour from the dashboard (SIM #338ced, device #e76624, care #00a888, money
   #d28e05). The lavender accent (#c4b5fd) is kept for memory alone.
-- **Sound:** Kokoro `af_heart` on top. Under it, a local MusicGen bed: a quiet pulse that opens when the walls fall and
+- **Sound:** Kokoro `af_heart` on top. Under it, a CC0 music bed: a quiet pulse that opens when the walls fall and
   holds back until the Test 2 result. Paper and steel foley on the booths, and one riser into the end card.
 
 ## B. The ledger

@@ -2,8 +2,8 @@
 
 This follows "Redo order: film team and cloud renders" in `hackathons-jan/SESSION-RULES.md` (Ryan, 22 Dec 11:45).
 
-**Schedule.** Kumbuka is tenth in the redo order, so the storyboard is done now and the build starts after 15:00 on
-22 Dec. Delivery is still Tue 5 Jan. Test 2b (Wed 23 Dec, 01:00 to 03:45) comes before everything here: nothing from
+**Schedule.** On 22 Dec at 12:27, Ryan said not to hold back on plan limits, so the team started at 12:40 instead of
+waiting for 15:00. Delivery is still Tue 5 Jan. Test 2b (Wed 23 Dec, 01:00 to 03:45) comes before everything here: nothing from
 this film runs on the laptop in that window.
 
 ## The team
@@ -15,7 +15,7 @@ Each role owns its own files, and no two roles write the same file.
 | Director | this session | `SCRIPT.md`, `SPEC.md`, `STORYBOARD.md`, `beats.json`, the root `index.html`, every fact on screen | (this session) |
 | 3D artist | helper | `compositions/set-*.html` (three.js set: booths, well, tokens, cards, the Nyeri table), `blender/*.py` and `assets/models/*.glb` (churn, phone, headset, till, monitor) | default |
 | Motion designer | helper | `compositions/mon-*.html` (staged dashboard shots with tracked callouts), `compositions/type-*.html` (titles, counters), transitions, the end card | default |
-| Sound designer | helper | `assets/audio/` (Kokoro narration, MusicGen bed, effects), the mix settings, `captions.srt` | cheaper (sonnet) |
+| Sound designer | helper | `assets/audio/` (Kokoro narration, CC0 music bed, effects), the mix settings, `captions.srt` | cheaper (sonnet) |
 | Capture and render | helper | `screens/` (2x captures and anchors), `.github/workflows/film.yml`, `scripts/film/` (scene split and join) | cheaper (sonnet) |
 | Critic | a fresh helper each round, never one that built anything | `critique/round-N.md` | default |
 
@@ -73,9 +73,7 @@ threads, and paper cards being stamped.
   No keys and no `.env` files, and nothing paid is turned on.
 - **Blender:** props are modelled by script (`blender/*.py`) and exported in the cloud (`blender -b -P`), so the laptop
   never runs Blender for this film.
-- **Audio:** Kokoro narration and the MusicGen bed also run as Actions jobs whenever Night Shift has the laptop, which
-  may be from about 14:00. They use the same voice, `af_heart`, and pinned package versions, so a cloud take matches a
-  local one.
+- **Audio:** see "Limits from 22 Dec 12:27" below. Kokoro runs on the laptop only, and there is no MusicGen.
 - **Locally:** previews only, encoded with `h264_amf`, and only with 1.5 GB or more free and Night Shift not running.
 
 ## Delivery (to the coordinator by Tue 5 Jan)
@@ -85,3 +83,23 @@ threads, and paper cards being stamped.
 - `captions.srt`;
 - the HackerEarth text: the video line and any wording that changes;
 - the critic's final scores.
+
+## Limits from 22 Dec 12:27 (these override anything above)
+
+- **GitHub:** at most 5 jobs at a time and 10 runner-hours for the whole film, retries included. One film at a time
+  across the account; Kumbuka is 8th in the queue, so check `gh run list` on the other repos first. Final frames
+  only, short 3D shots. Hours are logged in `film-studio/kumbuka-film/HOURS.md`. If GitHub warns, limits or stops a
+  job, stop every cloud render and tell the coordinator.
+- **3D:** Blender in the cloud (Cycles), not three.js. It is used as high-resolution plates moved in HyperFrames, plus
+  five short clips (10.5 s). The breakdown and budget are in SHOTS.md.
+- **Narration:** Kokoro runs on the laptop as one job, never during Night Shift's run, and only with at least 1.5 GB
+  free. It does not run on GitHub. On 22 Dec at 12:35, Night Shift was running with 0.89 GB free, so it waits for a
+  slot.
+- **Music:** CC0 only, with its source page and licence kept in the repo, and not the same track as another film. No
+  HeyGen, and no MusicGen: the model's licence is non-commercial, and these films compete for cash. A track is
+  downloaded only after Ryan's yes for that named file.
+- **Sound effects:** from `film-studio/kit/sfx` (Pixabay licence, credits in `CREDITS.md`).
+- **Laptop:** no local browser or Blender renders outside a laptop night, and at most one light preview at a time.
+  Helpers write code; the cloud renders.
+- **Build location:** the film branch clone at `film-studio/kumbuka-film` (branch `film` of NguituiRyan/kumbuka,
+  public). The project is in `film/hf`, Blender scripts in `film/blender`, and audio in `film/audio`.
