@@ -21,7 +21,7 @@ const MEKO_USE: [string, string, string][] = [
   [
     "Learning",
     "After review, the learning agent writes the confirmed pattern and promotes it to Collective Memory, where the case agent's searches find it. Meko's Context Gaps lists the searches that came back thin. After the run the analyst asks each one again and teaches Meko the answer to any still open about a wallet it has confirmed.",
-    "memory_promote, Context Gaps (selflearning_shortfalls on Cloud; /questions and /questions/teach on open-source Meko)",
+    "memory_promote, Context Gaps (/questions and /questions/teach on open-source Meko)",
   ],
   [
     "Knowledge",
@@ -36,11 +36,11 @@ const MEKO_USE: [string, string, string][] = [
   [
     "Decision tracing",
     "The decision, its risk score, the evidence it cited and the plan are logged to the conversation, where Meko shows them as a decision trace with the search behind them. The token cost of every model call is kept in the run file (and in Meko on Cloud).",
-    "conversation_add_message (reasoning, plan), track_token_usage (Cloud)",
+    "conversation_add_message (reasoning, plan)",
   ],
   [
     "Postgres in the context",
-    "Events, wallet profiles, open risk signals and confirmed attacker infrastructure live in Postgres. Agents query it with SQL and get facts, then ask Meko for meaning. On Meko Cloud this is the datapack's own Postgres (AMP); without it, PGlite runs the same SQL in-process.",
+    "Events, wallet profiles, open risk signals and confirmed attacker infrastructure live in Postgres. Agents query it with SQL and get facts, then ask Meko for meaning. In every published run this is PGlite, real Postgres compiled to WebAssembly, running the same SQL in-process.",
     "SQL: subscribers, events, risk_signals, indicators, wallet_state",
   ],
   [

@@ -98,7 +98,7 @@ Stand-in bundles go to `runs-dev/` (git-ignored). They only appear in the dashbo
 `KUMBUKA_DEV_RUNS=1` in `.env.development.local`, under a warning banner, and never in a production build. They are a
 wiring test, not results.
 
-### Against real Meko, without an account (open-source Meko)
+### Against real Meko (open-source Meko, as in every published run)
 
 Meko is also open source (Apache 2.0, [github.com/yugabyte/meko](https://github.com/yugabyte/meko)) and runs on Linux,
 macOS or WSL with no account. Kumbuka's whole Meko pipeline runs against it unchanged:
@@ -124,8 +124,8 @@ npx tsx scripts/meko-tools.mts --env .env.meko-local                        # th
 ```
 
 `--stand-in-model` keeps the rule stand-ins in place of Claude, so this needs no model key either. Its bundles still go to
-`runs-dev/` and never count as results. Drop the flag and add a model key for a real run. What differs from Meko Cloud:
-open-source Meko keeps its data in SQLite with sqlite-vec and embeds with all-MiniLM-L6-v2. It has no
+`runs-dev/` and never count as results. Drop the flag and add a model key for a real run. Notes on
+open-source Meko: it keeps its data in SQLite with sqlite-vec and embeds with all-MiniLM-L6-v2. It has no
 `track_token_usage`, so Kumbuka skips it. It serves Context Gaps over REST (`GET /api/v1/datapacks/:id/questions`)
 instead of `selflearning_shortfalls`, and Kumbuka reads whichever one is there.
 
@@ -133,22 +133,25 @@ instead of `selflearning_shortfalls`, and Kumbuka reads whichever one is there.
 
 ## Reproduce the real runs (keys needed)
 
+Every published run used open-source Meko 1.20261215.0, run locally in WSL, set up as in the section above, with
+every script given `--env .env.meko-local`.
+
 1. **Keys.** Copy `.env.example` to `.env` and fill in:
-   - `MEKO_API_KEY`: a free Meko Cloud account at <https://cloud.mekodata.ai>, then Settings → API Keys.
    - `ANTHROPIC_API_KEY` for Claude Haiku 5.5, or leave it empty and set `AI_GATEWAY_API_KEY` to go through Vercel AI Gateway.
-   - Optional `KUMBUKA_PG_URL`: the datapack's own Postgres (Meko AMP). Without it the ledger runs on PGlite, the same
-     SQL in-process.
+   - `MEKO_MCP_URL` and `MEKO_API_KEY` from your local Meko, in `.env.meko-local` as above.
+   - Optional `KUMBUKA_PG_URL`: a Postgres connection string for the ledger. Without it, as in every published run, the
+     ledger runs on PGlite (Postgres compiled to WebAssembly), the same SQL in-process.
 2. **Meko setup, once:** creates the two datapacks and uploads the four playbooks to the knowledge base.
    ```bash
-   npm run setup:meko          # prints KUMBUKA_SIGNALS_DATAPACK / KUMBUKA_PATTERNS_DATAPACK for .env
+   npm run setup:meko -- --env .env.meko-local   # prints KUMBUKA_SIGNALS_DATAPACK / KUMBUKA_PATTERNS_DATAPACK
    ```
    Every scored run needs empty datapacks: an earlier run's signals and promoted lessons would help it and inflate its
    score. `run.mts` checks with `datapack_describe` and refuses datapacks that already hold memory.
    `npm run setup:meko -- --fresh` makes a new empty pair.
 3. **The two runs:**
    ```bash
-   npm run run:isolated        # agents alone: no Meko, playbooks pasted into prompts
-   npm run run:shared          # Kumbuka: shared memory, case agent, learning loop
+   npm run run:isolated                             # agents alone: no Meko, playbooks pasted into prompts
+   npm run run:shared -- --env .env.meko-local      # Kumbuka: shared memory, case agent, learning loop
    ```
    Each writes `public/runs/<id>.json` and prints the score per case. The dashboard picks the newest run of each mode.
    A shared run against open-source Meko ends with the analyst's Context Gaps review (step 7 above);
@@ -159,8 +162,7 @@ instead of `selflearning_shortfalls`, and Kumbuka reads whichever one is there.
    The published shared run made 217 Meko calls, none failed (88 memory writes, 42 searches, 33 conversation turns,
    17 conversations, 12 promotions, 21 artifacts, 2 datapack checks and 2 Context Gaps reads) and 113 model calls, cost
    USD 0.06 and took about 7.5 minutes against open-source Meko. The isolated run made 77 model calls (USD 0.05, about
-   4.5 minutes). The counts move with Claude's decisions. Memory writes take about 10 seconds each on Meko Cloud, so
-   expect a Cloud run to take longer.
+   4.5 minutes). The counts move with Claude's decisions.
 4. **Regenerate the data (optional):** `npm run data` rebuilds `data/dataset.json` and `data/answer-key.json` from seed
    20261221. Same seed, same events.
 5. **Test 2** (crews that dodge the playbooks, 28 days; see `TEST-2-DESIGN.md`):
@@ -252,11 +254,11 @@ alone from its own channel, with the playbooks pasted into its prompt, no shared
 |------|------------|-----------|
 | Conversations | each case is a conversation; each decision a turn | `conversation_create`, `conversation_add_message` |
 | Memory | every sentinel writes its signals to Meko (and to the Postgres ledger, which the other sentinels read); the case agent searches Meko for them | `memory_add`, `context_search` |
-| Learning | confirmed patterns promoted; Context Gaps read back and reviewed (Teach for any still open) | `memory_promote`, `selflearning_shortfalls` (open-source Meko: REST `/datapacks/:id/questions` and `/questions/teach`) |
+| Learning | confirmed patterns promoted; Context Gaps read back and reviewed (Teach for any still open) | `memory_promote`; Context Gaps over open-source Meko's REST API (`/datapacks/:id/questions`, `/questions/teach`) |
 | Knowledge | four fraud playbooks in the patterns knowledge base | `knowledgebase_upload_document`, `context_search` |
 | Artifacts | incident report per step-up or block | `artifact_put` |
-| Decision tracing | reasoning, plan, evidence, shown by Meko as a decision trace; token cost per call | `conversation_add_message`, `track_token_usage` (Cloud) |
-| Postgres in the context | ledger facts by SQL next to Meko recall | PGlite in the published runs (Meko AMP via `KUMBUKA_PG_URL` is supported but not used in them) |
+| Decision tracing | reasoning, plan, evidence, shown by Meko as a decision trace; token cost per call in the run file | `conversation_add_message` |
+| Postgres in the context | ledger facts by SQL next to Meko recall | PGlite (Postgres in WebAssembly) in every published run |
 | Sharing | the four sentinels and the learning agent write to two shared datapacks; the case agent reads them | `kumbuka-signals`, `kumbuka-patterns` |
 
 **What Postgres does and what Meko does.** Exact matches on shops, phones and mule numbers, and the count of open signals
@@ -264,8 +266,8 @@ across channels, come from Postgres. Meko supplies the lessons, case notes and p
 cites, and keeps the decision trace. We did not run a Postgres-only ablation, so we cannot say how much Meko recall
 changes decisions beyond the lookup. Open-source Meko returns promoted Collective Memory through `context_search` as
 knowledge-base hits, so in the published runs the case agent saw learned lessons in the same list as the playbooks; the
-dashboard marks which items are learned lessons. The code is written for Meko Cloud as well (`selflearning_shortfalls`,
-`track_token_usage`, AMP), but every published run used open-source Meko and PGlite.
+dashboard marks which items are learned lessons. Every published run used open-source Meko 1.20261215.0, run locally,
+and PGlite.
 
 ### The data
 

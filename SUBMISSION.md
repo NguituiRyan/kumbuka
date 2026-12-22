@@ -113,8 +113,8 @@ does not stick: the analyst's "false alarm" reopens the wallet but leaves the sh
 again. Test 2b (pre-registered in commit 841f7c2) tries to fix that; its runs are pending, and the result goes on
 `/adaptive` whatever it shows.
 
-**Built with.** Open-source Meko 1.20261215.0 over MCP (run locally), Claude Haiku 5.5, Postgres (PGlite), Next.js,
-Vercel. The code supports Meko Cloud and AMP, but no published run used them. The published shared run cost an
+**Built with.** Open-source Meko 1.20261215.0 over MCP, run locally, in every published run; Claude Haiku 5.5;
+Postgres (PGlite); Next.js; Vercel. The published shared run cost an
 estimated USD 0.06 in model calls (217 Meko calls, none failed); all six Test 2 runs, USD 0.65.
 
 **Limits.** Synthetic data, a simulated analyst that reads the answer key to confirm a case, ten attacks per test: a

@@ -200,7 +200,7 @@ export default function Deck() {
           </div>
         ) : (
           <p className="max-w-3xl text-xl text-muted">
-            The comparison runs need Claude and Meko Cloud keys. This slide fills itself from the published run bundles.
+            The comparison runs need a Claude key and Meko (open source, run locally). This slide fills itself from the published run bundles.
           </p>
         )}
       </Slide>

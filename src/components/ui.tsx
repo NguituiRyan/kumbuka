@@ -115,7 +115,7 @@ export function NoRuns() {
     <Panel className="p-6">
       <p className="font-medium text-text">No published run yet</p>
       <p className="mt-2 text-sm text-muted">
-        Results appear here once a detection run has been made with Claude and Meko Cloud, using{" "}
+        Results appear here once a detection run has been made with Claude and Meko, using{" "}
         <code className="rounded bg-panel-2 px-1.5 py-0.5 font-mono text-xs">npx tsx scripts/run.mts --mode shared</code> and{" "}
         <code className="rounded bg-panel-2 px-1.5 py-0.5 font-mono text-xs">--mode isolated</code>. Until then, this page shows
         the dataset and the answer key only.

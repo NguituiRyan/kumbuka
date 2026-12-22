@@ -203,8 +203,8 @@ Calibration follow-up results are diagnostic only and cannot change a method, th
 - Twelve scored runs in three blocks. In each block: B first (it produces the seed set), then C and D in the order
   C→D, D→C, C→D for blocks 1, 2 and 3; A runs in any block. One run at a time. Every shared run starts from a new,
   empty pair of Meko datapacks.
-- Backend: local open-source Meko 1.20261215.0, or Meko Cloud if it is set up before Registration 2. The calibration
-  and all scored runs use the same backend, model id and ledger (PGlite unless AMP is set up before Registration 2).
+- Backend: open-source Meko 1.20261215.0, run locally (in WSL on the same laptop as every earlier published run), and
+  PGlite for the ledger. The calibration and all scored runs use this backend, the same model id and this ledger.
 - A completed run is never repeated because of its result. A run that fails before finishing may be restarted once
   from a clean state with the same configuration; every attempt, failed call and retry is published.
 - Model spend for Test 3 (calibration and scored runs) is capped at **US$1.50**, inside the US$2.50 Ryan approved for
@@ -351,6 +351,13 @@ against the files and made these changes before this commit:
 - Two registrations, with throwaway fixtures for technical checks, so nothing is tuned on test notes.
 - Run order, restart rule and spending rule made exact.
 - Removed the claim that three pairs one way is a "one in eight" chance event.
+
+## Changes after Registration 1
+
+- **22 Dec 2026, 20:00 EAT, before any data, note, lesson or score existed.** The backend is fixed to open-source Meko
+  1.20261215.0, run locally, with PGlite for the ledger. Registration 1 allowed Meko Cloud and Meko's Postgres (AMP)
+  if they were set up before Registration 2; Ryan decided not to use Meko Cloud, so neither will be. Nothing else
+  changed.
 
 ## What Registration 2 adds (before any scored run)
 
