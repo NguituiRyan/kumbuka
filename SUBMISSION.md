@@ -5,7 +5,9 @@ edit after publishing until the deadline (Sun 17 Jan 2027, 20:30 Nairobi).
 
 The results below come from the real runs published in `public/runs/` (`shared-20261221T1827.json` and
 `isolated-20261221T1827.json`, plus two repeats of each in `public/runs/repeats/`; Claude Haiku 5.5 against open-source
-Meko, 21 Dec 2026) and match the results page. The YouTube link is filled in below.
+Meko, 21 Dec 2026) and match the results page. Test 2 (crews that dodge the playbooks) comes from the six runs in
+`public/runs/adaptive/` and its `summary.json` (22 Dec 2026), and matches the `/adaptive` page. The YouTube link is filled
+in below.
 
 ---
 
@@ -63,6 +65,27 @@ attack 1, Meko returns that confirmed case, and the plan names the crew's mule n
 the crew's phone from attack 1 logs in to the wallet. The same happened in every run, on A2, A6 and A8. The cost is on
 the other side: shared memory flagged a genuine customer who really had lost his phone (B1) in every run.
 
+**Test 2: crews that dodge the playbooks.** On Test 1 the playbooks alone caught every attack, so we asked what happens
+when the crews learn the rules. Before any scored run we committed a second test: its design, data, answer key and
+scoring (commit b5eecb6, `TEST-2-DESIGN.md`). It adds two more weeks on the same network with ten attacks that dodge every
+playbook trigger (the SIM swapped in the victim's own town with selfie KYC, the PIN reset hours later, every payment
+under KES 5,000, a known phone brought back just outside the 14-day window the agents check) and thirteen genuine
+customers, ten of whom use a crew's shop, phone or mule number. Same agents, same model, three runs per mode, all
+published at `/adaptive`:
+- Adaptive attacks stopped before money left: shared 27 of 30, isolated 0 of 30 (9 against 0 in every pair)
+- Money lost to them: KES 43,200 with shared memory, KES 386,400 alone
+- Returning crews (eight per run): shared 24 of 24, all through the shops, phones and numbers the agents had confirmed
+  themselves; a hand-kept blocklist of those ids stops the same eight
+- New crews that reuse nothing (two per run): shared 3 of 6 (N1 in every run, from risk signals shared across channels,
+  which no blocklist can match; N2 got through every time); isolated 0 of 6
+- The cost: genuine customers who used a crew's shop, phone or number were blocked 30 of 30 times with shared memory and
+  0 alone (a blocklist flags all ten too); genuine look-alikes were held 6 of 9 times against 0
+- All six 28-day runs: USD 0.65 in model calls; 1,549 Meko calls, none failed
+
+Shared memory turned Test 1's tie into the difference between catching these crews and missing all of them. The price is
+a blocklist's price: it blocks whoever shares a shop or phone with a crew, and the analyst's "false alarm" does not yet
+stick.
+
 **Use of Meko.** Every part of the context has a job:
 - *Conversations*: each case is a Meko conversation; every decision is a turn with its reasoning and plan.
 - *Memory*: sentinels share signals in the `kumbuka-signals` datapack.
@@ -91,13 +114,16 @@ Tailwind CSS, Vercel.
 **Limits.** Synthetic data, a simulated analyst, ten attacks: a demonstration, not a statistically powered evaluation.
 On this test the playbooks alone also catch every attack, and shared memory asked more genuine customers to verify. An
 earlier pair, run before a fix to how the learning agent words its lessons, is not counted (there the isolated agents
-lost KES 31,000 on A6); its files are in `public/runs/earlier/`. The method page states all of this plainly.
+lost KES 31,000 on A6); its files are in `public/runs/earlier/`. Test 2's crews were designed by us, knowing the
+playbooks and what the engine looks up; exact reuse is what a hand-kept blocklist catches too; and Kumbuka learns what to
+block, not who to let through, so a cleared genuine customer is blocked again. The method and Test 2 pages state all of
+this plainly.
 
 ## Short summary (if the form has a short field; under 300 characters)
 
-Kumbuka: four AI fraud agents share one memory in Meko to catch SIM-swap takeovers of mobile-money wallets before the
-money moves. Confirmed cases become Collective Memory, so a returning crew is blocked outright, citing its earlier case.
-Tested three times against agents working alone on 1,874 synthetic events.
+Kumbuka: four AI fraud agents share one memory in Meko to catch SIM-swap takeovers of mobile-money wallets. Confirmed
+cases teach the next: against crews that dodge the playbooks, shared memory stopped 27 of 30 attacks; the same agents
+working alone stopped 0.
 
 ## Technologies (if asked)
 
@@ -116,8 +142,8 @@ https://kumbuka.rytrix.co.ke · Code: https://github.com/NguituiRyan/kumbuka · 
 
 ## Presentation
 
-Upload `deck/kumbuka-deck.pdf` from the project folder (11 slides, kept out of the repo), exported from the live `/deck`
-page on 21 Dec 2026:
+Upload `deck/kumbuka-deck.pdf` from the project folder (12 slides, kept out of the repo), exported from the live `/deck`
+page on 22 Dec 2026 (slide 8 is Test 2):
 `npm run deck:pdf -- <site>/deck`.
 
 ## Demo link

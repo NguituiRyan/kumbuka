@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CaseStrip, StripLegend } from "@/components/case-strip";
 import { kes, NoRuns, Outcome, Panel, SectionTitle, TextLink } from "@/components/ui";
 import type { RunBundle } from "@/lib/engine/bundle";
+import { adaptive } from "@/lib/adaptive";
 import { allRuns, answerKey, caseRunView, caseSteps, dataset, recalledLearnings, returningCrewBlocks, runs } from "@/lib/runs";
 
 function recallCount(run?: RunBundle) {
@@ -57,6 +58,7 @@ export default function Home() {
         </SectionTitle>
         {shared || isolated ? <Comparison shared={shared} isolated={isolated} recalls={recallCount(shared)} standIn={standIn} /> : <NoRuns />}
         {!standIn && <Repeats />}
+        <AdaptiveCallout />
       </section>
 
       {/* ---------------- attacks ---------------- */}
@@ -281,6 +283,23 @@ function Comparison({ shared, isolated, recalls, standIn }: { shared?: RunBundle
         )}
       </p>
     </div>
+  );
+}
+
+/** Test 2's pre-registered verdict, linking to /adaptive. Nothing until the runs are scored (or stand-ins outside dev). */
+function AdaptiveCallout() {
+  const t2 = adaptive();
+  if (!t2) return null;
+  return (
+    <Link
+      href="/adaptive"
+      className="mt-4 block rounded-xl border border-accent/30 bg-accent/5 px-4 py-4 hover:bg-accent/10 sm:px-5"
+    >
+      <p className="text-xs font-medium uppercase tracking-[0.14em] text-accent">Test 2 · crews that dodge the playbooks</p>
+      {t2.standIn && <p className="mt-1 text-xs font-medium text-warning">⚠ Wiring test: rule stand-ins, not a result</p>}
+      <p className="mt-2 text-sm leading-relaxed text-text">{t2.summary.verdict}</p>
+      <p className="mt-2 text-sm text-accent">See every case and the hand-kept blocklist →</p>
+    </Link>
   );
 }
 

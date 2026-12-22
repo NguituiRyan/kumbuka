@@ -5,13 +5,14 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 import { CaseStrip } from "@/components/case-strip";
 import { kes, Outcome } from "@/components/ui";
+import { adaptive } from "@/lib/adaptive";
 import { allRuns, answerKey, caseRunView, dataset, recalledLearnings, returningCrewBlocks, runs } from "@/lib/runs";
 
 export const metadata: Metadata = { title: "Deck" };
 
 const SITE = process.env.KUMBUKA_SITE_URL;
 const REPO = process.env.KUMBUKA_REPO_URL;
-const TOTAL = 11;
+const TOTAL = 12;
 
 /** Meko's own web UI after the published run (scripts/capture-meko.mts), if captured. */
 function mekoShots(): { name: string; title: string; caption: string; width: number; height: number }[] {
@@ -20,7 +21,7 @@ function mekoShots(): { name: string; title: string; caption: string; width: num
 }
 
 /**
- * The submission deck. Eleven 16:9 slides; the results slides read the published runs, so the deck can never
+ * The submission deck. Twelve 16:9 slides; the results slides read the published runs, so the deck can never
  * disagree with the site. Export to PDF with `npm run deck:pdf` (headless Edge prints one slide per page).
  */
 export default function Deck() {
@@ -140,7 +141,7 @@ export default function Deck() {
         </div>
       </Slide>
 
-      <Slide n={6} kicker="The test" title="Same events, same model, same agents. Only the memory differs.">
+      <Slide n={6} kicker="Test 1" title="Same events, same model, same agents. Only the memory differs.">
         <div className="grid gap-4 wide:grid-cols-3">
           <Fact big={ds.events.length.toLocaleString()} label={`events from ${ds.subscribers.length} synthetic wallets over 14 days`} />
           <Fact big={`${attacks.length} attacks`} label={`${kes(atRisk)} at stake; crews reuse stores, phones and numbers`} />
@@ -153,7 +154,7 @@ export default function Deck() {
         </p>
       </Slide>
 
-      <Slide n={7} kicker="Results" title={shared || isolated ? "Shared memory against agents working alone" : "Results"}>
+      <Slide n={7} kicker="Test 1 results" title={shared || isolated ? "Shared memory against agents working alone" : "Results"}>
         {shared || isolated ? (
           <div className="grid gap-4 wide:grid-cols-2">
             {[shared, isolated].map((r, i) =>
@@ -204,7 +205,9 @@ export default function Deck() {
         )}
       </Slide>
 
-      <Slide n={8} kicker="Memory at work" title={story ? `${story.c.id}: ${story.c.title}` : "How one case teaches the next"}>
+      <Test2Slide />
+
+      <Slide n={9} kicker="Memory at work" title={story ? `${story.c.id}: ${story.c.title}` : "How one case teaches the next"}>
         {story && recalledFrom ? (
           <div className="space-y-5">
             <p className="max-w-4xl text-lg text-muted">
@@ -247,7 +250,7 @@ export default function Deck() {
         )}
       </Slide>
 
-      <Slide n={9} kicker="Inside Meko" title="The same run, as Meko recorded it">
+      <Slide n={10} kicker="Inside Meko" title="The same run, as Meko recorded it">
         {pick("trace") && pick("gaps") ? (
           <div className="grid gap-4 wide:grid-cols-2">
             {[pick("trace")!, pick("gaps")!].map((s) => (
@@ -269,7 +272,7 @@ export default function Deck() {
         )}
       </Slide>
 
-      <Slide n={10} kicker="Impact" title="Who uses this, and what it costs">
+      <Slide n={11} kicker="Impact" title="Who uses this, and what it costs">
         <div className="grid gap-6 wide:grid-cols-3">
           <Point title="Mobile-money fraud teams">
             Mobile-money operators already see all four channels. Kumbuka is the shared memory between their existing checks, not
@@ -286,17 +289,85 @@ export default function Deck() {
         </div>
       </Slide>
 
-      <Slide n={11} kicker="Thank you" title="Kumbuka: remember the attacker">
+      <Slide n={12} kicker="Thank you" title="Kumbuka: remember the attacker">
         <div className="space-y-3 text-lg text-muted">
           {SITE && <p>Live demo: <span className="text-text">{SITE}</span></p>}
           {REPO && <p>Code: <span className="text-text">{REPO}</span></p>}
-          <p>Limits, stated plainly: synthetic data, a simulated analyst, ten attacks. The method page says what this does not prove.</p>
+          <p>
+            Limits, stated plainly: synthetic data, a simulated analyst, crews we designed, three runs per mode. The method and
+            Test 2 pages say what this does not prove.
+          </p>
           <p className="pt-6 text-sm text-faint">
             Ryan Nguitui · Built by Rytrix (rytrix.co.ke) · ContextCon: Remember Everything, YugabyteDB
           </p>
         </div>
       </Slide>
     </div>
+  );
+}
+
+/** Test 2 (pre-registered): crews that dodge the playbooks. Reads public/runs/adaptive/summary.json like /adaptive does. */
+function Test2Slide() {
+  const t2 = adaptive();
+  if (!t2) {
+    return (
+      <Slide n={8} kicker="Test 2" title="Crews that dodge the playbooks">
+        <p className="max-w-3xl text-xl text-muted">Test 2 runs are in progress. This slide fills itself from their summary.</p>
+      </Slide>
+    );
+  }
+  const s = t2.summary;
+  const S = s.totals.shared;
+  const I = s.totals.isolated;
+  const bl = s.blocklist;
+  const blAttacks = bl.cases.filter((c) => c.group === "returning" || c.group === "new-crew");
+  const blTouch = bl.cases.filter((c) => c.group === "touch");
+  return (
+    <Slide n={8} kicker="Test 2 · pre-registered" title="When the crews dodge every playbook rule, memory is the difference">
+      <div className="grid gap-4 wide:grid-cols-3">
+        <div className="rounded-xl border border-accent/50 bg-accent/5 p-5">
+          <p className="text-sm font-medium text-accent">Kumbuka (shared memory) · {S.runs} runs</p>
+          <p className="mt-3 text-4xl font-semibold tabular-nums">
+            {S.p2Stopped} <span className="text-xl text-muted">of {S.p2Attacks} stopped</span>
+          </p>
+          <ul className="mt-4 space-y-1.5 text-sm text-muted">
+            <li>{kes(S.p2KesLost)} lost of {kes(S.p2KesAtRisk)}</li>
+            <li>
+              Returning crews {S.returningStopped} of {S.returning}, {S.stoppedViaIndicator} via shops, phones and numbers it
+              confirmed itself
+            </li>
+            <li>New crews that reuse nothing: {S.newCrewStopped} of {S.newCrew}, from signals shared across channels</li>
+          </ul>
+        </div>
+        <div className="rounded-xl border border-line bg-panel-2 p-5">
+          <p className="text-sm font-medium text-muted">Isolated agents · {I.runs} runs</p>
+          <p className="mt-3 text-4xl font-semibold tabular-nums">
+            {I.p2Stopped} <span className="text-xl text-muted">of {I.p2Attacks} stopped</span>
+          </p>
+          <ul className="mt-4 space-y-1.5 text-sm text-muted">
+            <li>{kes(I.p2KesLost)} lost of {kes(I.p2KesAtRisk)}</li>
+            <li>Same agents, same model, playbooks in every prompt: no channel sees anything the rules call risky</li>
+          </ul>
+        </div>
+        <div className="rounded-xl border border-line bg-panel-2 p-5">
+          <p className="text-sm font-medium text-muted">Hand-kept blocklist · no model, same every run</p>
+          <p className="mt-3 text-4xl font-semibold tabular-nums">
+            {bl.stopped} <span className="text-xl text-muted">of {blAttacks.length} flagged in time</span>
+          </p>
+          <ul className="mt-4 space-y-1.5 text-sm text-muted">
+            <li>Every shop, phone and mule number from the first two weeks&apos; attacks</li>
+            <li>Catches the returning crews; nothing to match on a new crew</li>
+          </ul>
+        </div>
+      </div>
+      <p className="mt-6 max-w-5xl text-sm leading-relaxed text-muted">
+        <span className="text-text">The cost is a blocklist&apos;s cost:</span> genuine customers who used a crew&apos;s shop,
+        phone or number were blocked {S.touchBlocked} of {S.touch} times with shared memory, {I.touchBlocked} alone (the
+        blocklist flags {bl.touchFlagged} of {blTouch.length}); look-alikes held {S.mimicHurt} of {S.mimic} against{" "}
+        {I.mimicHurt}. Design, data and scoring committed before any scored run (b5eecb6). Synthetic crews we designed
+        knowing the playbooks.
+      </p>
+    </Slide>
   );
 }
 

@@ -158,7 +158,9 @@ export default function MethodPage() {
           <li>
             On this test the playbooks alone are enough: the agents working alone also stopped all ten attacks in every run.
             Shared memory&apos;s gain is in how they act on a returning crew (blocked outright, citing the earlier case), not in
-            attacks stopped.
+            attacks stopped. <TextLink href="/adaptive">Test 2</TextLink> asks what happens when the crews dodge the playbooks;
+            it has its own limits: we designed those crews knowing the playbooks and what the engine looks up, exact reuse is
+            what a hand-kept blocklist catches too, and Kumbuka learns what to block, not who to let through.
           </li>
           <li>
             Shared memory troubled more genuine customers: across three runs it blocked 2 and asked 4 to verify, where the

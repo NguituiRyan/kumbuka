@@ -2,6 +2,7 @@ import Link from "next/link";
 
 const NAV = [
   { href: "/", label: "Results" },
+  { href: "/adaptive", label: "Test 2" },
   { href: "/cases", label: "Cases" },
   { href: "/memory", label: "Memory" },
   { href: "/method", label: "Method" },
@@ -20,7 +21,7 @@ export function Header() {
             <Link
               key={n.href}
               href={n.href}
-              className="shrink-0 rounded-md px-2 py-1.5 text-[13px] text-muted hover:bg-panel-2 hover:text-text sm:px-2.5 sm:text-sm"
+              className="shrink-0 rounded-md px-1 py-1.5 text-xs text-muted hover:bg-panel-2 hover:text-text min-[420px]:px-2 min-[420px]:text-[13px] sm:px-2.5 sm:text-sm"
             >
               {n.label}
             </Link>

@@ -20,18 +20,20 @@ ledger, a scorer that compares shared memory against agents working alone, and a
 1. **Results page** (`/`): the shared-memory run against the isolated agents on the same 1,874 events. The attack strips
    show, for each of the ten attacks, the step where the agents first acted (▼) and whether the attacker's payments were
    stopped (✓) or went through (✕).
-2. **A case page**, for example `/cases/A2`, where the crew from attack 1 comes back to the same dealer shop: every step
+2. **Test 2** (`/adaptive`): ten more attacks by crews that dodge every playbook trigger, pre-registered before any
+   scored run. The verdict, every case in all six runs, and a hand-kept blocklist to compare against.
+3. **A case page**, for example `/cases/A2`, where the crew from attack 1 comes back to the same dealer shop: every step
    of the attack, both runs side by side (a block citing attack 1 against a hold for verification), and the full
    decision trace.
    The trace shows the SQL facts from the ledger, the Meko searches with their hits, the evidence the case agent cited,
    its plan, and the incident report it saved to Meko. *What Kumbuka remembered* shows the earlier case it recalled.
-3. **Memory** (`/memory`): the lessons the learning agent promoted to Meko's Collective Memory, the attacker
+4. **Memory** (`/memory`): the lessons the learning agent promoted to Meko's Collective Memory, the attacker
    infrastructure it wrote back to Postgres, Meko's Context Gaps report and the analyst's review of it (each gap asked
    again, with the search score before and after), and every Meko call with its latency.
-4. **Method** (`/method`): how the test works, which part of Meko does what, the limits, and **Inside Meko**: screenshots
+5. **Method** (`/method`): how the test works, which part of Meko does what, the limits, and **Inside Meko**: screenshots
    of Meko's own web UI after the published run (the datapacks, a decision trace, Collective Memory, the incident reports,
    the Context Gaps after the analyst's review), so nothing rests on Kumbuka's dashboard alone.
-5. **Every run** (`/`, under the results): the test was run three times per mode with the same code, data and model. The
+6. **Every run** (`/`, under the results): the test was run three times per mode with the same code, data and model. The
    published pair was fixed as run 1 before any result was seen.
 
 **The published runs** (`public/runs/`, Claude Haiku 5.5 against open-source Meko 1.20261215.0, 21 Dec 2026, each mode
@@ -43,6 +45,23 @@ the agents working alone blocked 3 and held the rest for verification (mean risk
 genuine customer who really had lost his phone (B1) in every run; in all it blocked 2 genuine customers and asked 4 to
 verify, where the agents alone blocked 3 and asked none. Synthetic data, a simulated analyst and ten attacks: a
 demonstration, not a powered evaluation.
+
+**Test 2: crews that dodge the playbooks** (`/adaptive`; design, data and scoring committed in
+[`b5eecb6`](https://github.com/NguituiRyan/kumbuka/commit/b5eecb6) before any scored run, see
+[`TEST-2-DESIGN.md`](TEST-2-DESIGN.md)). Test 1 left an obvious question: what if the crews learn the rules? Test 2 adds
+two more weeks to the same data with ten attacks that dodge every playbook trigger (a SIM swap in the victim's own town
+with selfie KYC, the PIN reset hours later, every payment under KES 5,000, a known phone brought back just outside the
+14-day window) and thirteen genuine customers, ten of whom use a crew's shop, phone or mule number. Same agents, same
+model, three runs per mode, all published. The agents working alone stopped **0 of 30** (KES 386,400 lost). Kumbuka
+stopped **27 of 30** (KES 43,200 lost), more in every pair. 24 of those stops came from looking up the shops, phones and
+mule numbers the agents had confirmed themselves in the first two weeks: all eight returning crews in every run, the same
+eight a hand-kept blocklist of those ids would stop. The other three were a new crew that reused nothing (N1), caught in
+every run from risk signals shared across channels, which no blocklist can match; the second new crew (N2) got through
+every time. The cost is the blocklist's cost: every genuine customer who touched crew infrastructure was blocked in every
+run (30 of 30; the agents alone blocked none), two of three genuine look-alikes were held for verification in every run,
+and, as we found after the runs, the analyst's "false alarm" did not stop the lookup from firing on them again. We
+designed the crews knowing the playbooks: this shows the agents build and use the blocklist themselves, not that they beat
+a careful analyst.
 
 ### Run the dashboard locally (no keys)
 
@@ -136,6 +155,16 @@ instead of `selflearning_shortfalls`, and Kumbuka reads whichever one is there.
    expect a Cloud run to take longer.
 4. **Regenerate the data (optional):** `npm run data` rebuilds `data/dataset.json` and `data/answer-key.json` from seed
    20261221. Same seed, same events.
+5. **Test 2** (crews that dodge the playbooks, 28 days; see `TEST-2-DESIGN.md`):
+   ```bash
+   npm run data -- --adaptive  # data/adaptive: days 1-14 are Test 1's events, byte for byte
+   npx tsx scripts/run.mts --mode isolated --data data/adaptive --to 28 --out public/runs/adaptive --id isolated-t2-1
+   npx tsx scripts/run.mts --mode shared --data data/adaptive --to 28 --out public/runs/adaptive --id shared-t2-1 \
+     --signals <empty datapack> --patterns <empty datapack>
+   npx tsx scripts/score-adaptive.mts   # all runs in public/runs/adaptive → summary.json, verdict, blocklist reference
+   ```
+   The published runs (three per mode) made 1,549 Meko calls, none failed, and cost USD 0.65 in model calls in all:
+   about 7.5 minutes per isolated run and 21–25 minutes per shared run against open-source Meko.
 
 ### Demo video
 
@@ -235,6 +264,7 @@ new number). Names, numbers, stores and paybills are invented and phone numbers 
 | `scripts/generate-data.mts` | the synthetic event stream and answer key (seeded) |
 | `scripts/setup-meko.mts` | creates the datapacks, uploads the playbooks |
 | `scripts/run.mts` | runs one detection pass and writes a run bundle |
+| `scripts/score-adaptive.mts` | scores Test 2: the pre-registered verdict, per-case table and blocklist reference |
 | `src/lib/meko/client.ts` | Meko MCP client (Streamable HTTP, retries, error and double-encoding handling) |
 | `src/lib/engine/ledger.ts` | Postgres ledger: schema and the questions agents ask it |
 | `src/lib/engine/agents.ts` | SQL pre-filter, prompts and output schemas for the sentinels, case agent and learning agent |
@@ -249,6 +279,11 @@ new number). Names, numbers, stores and paybills are invented and phone numbers 
 - The data is synthetic; no real operator data was used.
 - The analyst is simulated from the answer key. In production a person confirms the case; the loop after that is the same.
 - Ten attacks is a demonstration, not a statistically powered evaluation. Model output varies from run to run.
+- Test 2's crews were designed by us, knowing the playbooks and what the engine looks up. Exact reuse is what a hand-kept
+  blocklist catches too.
+- Kumbuka learns what to block, not who to let through: a genuine customer cleared by the analyst is blocked again by
+  the same lookup, and nothing is ever unblocked in the simulation. A per-customer exception after a cleared case is the
+  missing piece.
 - A real deployment needs live feeds from the operator's SIM, device, care and payment systems, and the right to act on them.
 
 ---

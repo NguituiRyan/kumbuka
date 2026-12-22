@@ -218,3 +218,32 @@ before any scored run:
   their own cases, with reasons attached, and what it costs; it does not show they beat a careful analyst.
 - Three runs per mode is a small sample, and the model is not deterministic.
 - The analyst is simulated and always right.
+
+## After the runs (added 22 Dec 2026; nothing above was changed)
+
+Everything above this line is as committed in b5eecb6, before any scored run. The six runs (Claude Haiku 5.5, open-source
+Meko 1.20261215.0, each shared run on its own empty datapacks) finished on 22 Dec 2026 and are published in
+`public/runs/adaptive/` with `summary.json`. The pre-registered verdict, as the scorer wrote it:
+
+> Shared memory stopped more adaptive attacks in every pair (27 of 30 against 0 of 30) and lost less money
+> (KES 43,200 against 386,400). Genuine customers who touched confirmed infrastructure and were blocked, asked to verify
+> or held: shared 30 of 30, isolated 0 of 30. Genuine look-alikes with no link: shared 6 of 9, isolated 0 of 9. Other
+> genuine wallets held in days 15–28: shared 3, isolated 3 (summed over runs).
+
+Against the expectations written down: isolated stopped 0 per run (expected 0–1); shared stopped 9 per run (expected about
+8): all eight returning crews in every run, 24 of them through the agents' own confirmed-infrastructure lookup, plus the
+new crew N1, which no lookup could catch, through risk signals shared across channels (blocked in run 1, stepped up in
+runs 2 and 3). N2 got through every time. None of the 27 stops needed the id fix. The cost came out as expected or
+worse: shared memory blocked all ten touch customers in every run, as the blocklist would flag them, and stepped up two of
+the three look-alikes (G4, G6) in every run. With Test 2's code, the agents alone let A6 through in runs 2 and 3 of the
+first two weeks (a step-up after money had left); shared memory stopped A1–A10 in every run.
+
+Two checks were added to the scorer after reading the runs. They are labelled as post hoc in `summary.json`
+(`postHoc`, and the `genuine…` totals) and on the page, and they change nothing above:
+
+- **Clearance does not stick.** When the analyst marks a genuine customer a false alarm, the shop, phone or number they
+  used stays confirmed, so the lookup fires again: 28 times across the three shared runs. Kumbuka learns what to block,
+  not who to let through.
+- **Nothing is unblocked.** The simulation has no unblock step in either mode, so 31 of 39 planted genuine wallets were
+  still held on day 28 with shared memory (0 of 39 with the agents alone). Three of the 30 wrongful touch blocks depended
+  on the id fix (G12 in runs 1 and 3, G11 in run 3).

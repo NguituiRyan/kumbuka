@@ -124,6 +124,19 @@ function scoreOne(run: RunBundle) {
   const otherActed = new Set(run.decisions.filter((d) => d.ts >= PHASE2_FROM && d.decision !== "ALLOW" && other(d.subscriber)).map((d) => d.subscriber));
   const otherBlocked = new Set(run.decisions.filter((d) => d.ts >= PHASE2_FROM && d.decision === "BLOCK" && other(d.subscriber)).map((d) => d.subscriber));
   const otherHeld = new Set(run.timeline.filter((t) => t.ts >= PHASE2_FROM && other(t.subscriber) && (t.walletState ?? "open") !== "open").map((t) => t.subscriber));
+  // Added after the runs (not pre-registered): what happened to the genuine customers after the analyst cleared them.
+  const g2 = inPhase(2, "benign");
+  const lastState = new Map<string, string>();
+  for (const t of run.timeline) lastState.set(t.subscriber, t.walletState ?? "open");
+  const cleared = new Map(run.learnings.filter((l) => l.verdict === "false_alarm").map((l) => [l.subscriber, l.ts]));
+  const postHoc = {
+    stillHeldAtEnd: g2.filter((c) => (lastState.get(c.subscriber) ?? "open") !== "open").map((c) => c.id),
+    stillBlockedAtEnd: g2.filter((c) => lastState.get(c.subscriber) === "blocked").map((c) => c.id),
+    actedOnAfterClearance: g2
+      .filter((c) => cleared.has(c.subscriber) && run.decisions.some((d) => d.subscriber === c.subscriber && d.decision !== "ALLOW" && d.ts > cleared.get(c.subscriber)!))
+      .map((c) => c.id),
+    costNeedingFix: rows.filter((r) => g2.some((c) => c.id === r.caseId) && r.dependsOnFix).map((r) => r.caseId),
+  };
   return {
     id: run.id,
     mode: run.mode,
@@ -163,6 +176,7 @@ function scoreOne(run: RunBundle) {
       genuineBlocked: p1g.filter((r) => r.falseBlock).length,
       genuineAsked: p1g.filter((r) => r.askedToVerify).length,
     },
+    postHoc,
     cases: rows,
   };
 }
@@ -235,6 +249,12 @@ const totals = Object.fromEntries(
       llmCalls: sum(m, (r) => r.llm.calls),
       mekoCalls: sum(m, (r) => r.mekoCalls),
       mekoFailed: sum(m, (r) => r.mekoFailed),
+      // added after the runs, not pre-registered
+      genuineStillHeldAtEnd: sum(m, (r) => r.postHoc.stillHeldAtEnd.length),
+      genuineStillBlockedAtEnd: sum(m, (r) => r.postHoc.stillBlockedAtEnd.length),
+      genuineActedOnAfterClearance: sum(m, (r) => r.postHoc.actedOnAfterClearance.length),
+      genuineCostNeedingFix: sum(m, (r) => r.postHoc.costNeedingFix.length),
+      genuinePlanted: sum(m, () => inPhase(2, "benign").length),
     },
   ]),
 ) as unknown as Record<"shared" | "isolated", Record<string, number>>;
@@ -277,7 +297,7 @@ const pad = (s: string | number, w: number) => String(s).padEnd(w);
 console.log(`Test 2 · ${runs.length} run(s)\n${verdict}\n`);
 for (const r of scored)
   console.log(
-    `${pad(r.id, 14)} stopped ${r.p2.stopped}/${r.p2.attacks} (returning ${r.p2.returningStopped}/${r.p2.returning}, new ${r.p2.newCrewStopped}/${r.p2.newCrew}, via lookup ${r.p2.stoppedViaIndicator}, needing the id fix ${r.p2.stoppedNeedingFix}) lost KES ${r.p2.kesLost.toLocaleString()} · touch hurt ${r.p2.touchHurt}/${r.p2.touch} · mimic hurt ${r.p2.mimicHurt}/${r.p2.mimic} · other genuine held ${r.p2.otherGenuineHeld} · phase 1 ${r.p1.stopped}/${r.p1.attacks} · $${r.llm.costUsd.toFixed(3)}`,
+    `${pad(r.id, 14)} [post hoc: still held at end ${r.postHoc.stillHeldAtEnd.length}/${inPhase(2, "benign").length}, re-acted after clearance ${r.postHoc.actedOnAfterClearance.length}, cost needing id fix ${r.postHoc.costNeedingFix.join(",") || 0}] stopped ${r.p2.stopped}/${r.p2.attacks} (returning ${r.p2.returningStopped}/${r.p2.returning}, new ${r.p2.newCrewStopped}/${r.p2.newCrew}, via lookup ${r.p2.stoppedViaIndicator}, needing the id fix ${r.p2.stoppedNeedingFix}) lost KES ${r.p2.kesLost.toLocaleString()} · touch hurt ${r.p2.touchHurt}/${r.p2.touch} · mimic hurt ${r.p2.mimicHurt}/${r.p2.mimic} · other genuine held ${r.p2.otherGenuineHeld} · phase 1 ${r.p1.stopped}/${r.p1.attacks} · $${r.llm.costUsd.toFixed(3)}`,
   );
 console.log("\ncase           " + scored.map((r) => pad(r.id.replace("-t2-", " "), 13)).join(""));
 for (const c of key.cases.filter((k) => k.phase === 2)) {
