@@ -358,6 +358,46 @@ against the files and made these changes before this commit:
   1.20261215.0, run locally, with PGlite for the ledger. Registration 1 allowed Meko Cloud and Meko's Postgres (AMP)
   if they were set up before Registration 2; Ryan decided not to use Meko Cloud, so neither will be. Nothing else
   changed.
+- **22 Dec 2026, 20:30 EAT, before any data, note, lesson or score existed: a fifth arm, E (Meko off).** Both judges we
+  asked named one missing comparison as the biggest gap on the Meko criterion: the same agents with Meko's results
+  taken away. The coordinator approved it for Test 3 only (Ryan's US$2.50 covers Test 3). It is added here in full;
+  nothing above changes except the run count and the order rule below.
+  - **What E is.** B with every Meko call removed. The run uses an empty context store: nothing is written to Meko and
+    every search returns nothing. The case agent gets everything the ledger gives B (the trigger, the wallet profile,
+    the SQL facts, the wallet's open signals from the `risk_signals` table, the id lookup, the last 48 hours of events,
+    the notes in each event's detail) and the four playbooks pasted in full, as the agents alone get them in A. It gets
+    no learned lessons, no other wallets' signals and no past case notes. The learning agent still runs and still puts
+    confirmed shops, phones and numbers in the ledger, so the id lookup works as in B; its lessons are kept only in
+    the run file, where no agent reads them. The analyst, the Test 3 changes and the model are the same as in B. No
+    note check. B and E differ only in Meko's results, and in E reading the playbooks in full where B gets up to four
+    excerpts that Meko returned.
+  - **Claim E (Meko recall), over the three blocks:** does Kumbuka's ordinary Meko recall (learned lessons, other
+    wallets' signals, past case notes) stop follow-up attacks that the same agents with the ledger alone miss? Rules
+    in order: (1) **Invalid** under the same conditions as Claim P. (2) **At ceiling** if E stops 8 or 9 of 9
+    follow-ups in two or more blocks. (3) **Withdrawn** if B stops no more follow-ups than E in two or more blocks, or
+    if B's pooled genuine-cost rate is higher than E's in any of S, M or other genuine wallets, or if fewer than half
+    of the B-only stops (stopped by B, missed by E in the same block) came from a decision that cited a learned lesson
+    (a P item) returned by Meko. (4) **Supported** if B stops more follow-ups than E in every block. (5)
+    **Inconclusive** otherwise. The sentence we publish if it is withdrawn, decided now: "In Test 3, taking Meko's
+    results away from Kumbuka did not change how many of the id-rotating crews' attacks it stopped, at no extra cost
+    to genuine customers. We do not claim Meko recall matters for catching them." Claim E is separate from Claims R
+    and P, and none of the three verdicts changes another.
+  - **What we expect:** E 2 to 6 of 9 per run, B the same or up to two more. A tie would not surprise us: B's lesson
+    search only runs once something else has opened a review, and the ledger alone already opened most of Test 2's.
+  - **Runs.** Fifteen scored runs: E runs once in each block, after C and D, from a new empty ledger (it needs no Meko
+    datapacks). E's lessons are never part of a seed set. Expected cost about US$0.07 a run, US$0.21 in all; Test 3's
+    cap stays US$1.50. If finishing would pass the cap, A's remaining runs are dropped first, then E's; B, C and D are
+    never dropped to make room for E.
+  - **Measures** are those of Claim P, with B against E in place of C against D. A B-only stop is credited to Meko
+    recall only as stated in rule (3); a review B opened for a reason the ledger also gave E is not.
+- **22 Dec 2026, 20:30 EAT: the note writer if Codex is unavailable.** Codex is paused for now. If it is still
+  unavailable when the notes are written, the writer is Claude Sonnet 5.6 (`claude-sonnet-5-6`) through the Anthropic
+  API instead: one independent request per brief, no tools, no system prompt beyond the same fixed instruction line,
+  effort "low", with the same briefs, random order, checks, single retry and logs. Each request carries only its own
+  brief, so no request sees another brief, a lesson, a threshold or an arm. Sonnet 5.6 is not the model that judges
+  (Claude Haiku 5.5), but it is made by the same company, so the separation is weaker than with an OpenAI writer;
+  Registration 2 names the writer actually used, and the results always say which. Expected cost about US$0.25 for
+  about 115 notes and retries, inside Test 3's cap.
 
 ## What Registration 2 adds (before any scored run)
 
