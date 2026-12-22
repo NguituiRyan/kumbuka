@@ -8,7 +8,12 @@ A SIM-swap takeover of a mobile-money wallet crosses four channels in under an h
 reset through customer care, a login from a new phone, then the money goes. Each channel's fraud check sees one
 harmless-looking step. **Kumbuka** (Swahili for "remember") gives four fraud agents one shared memory in
 [Meko](https://mekodata.ai), so the step that looks harmless alone is recognised as the second step of an attack, and every
-confirmed case becomes a pattern the next agent recalls.
+confirmed case becomes a lesson the next case can find.
+
+**Result in one line:** Test 1 is a tie on attacks stopped (the playbooks alone catch the textbook attack); in Test 2,
+against crews that dodge the playbooks, the agents built their own blocklist from confirmed cases and stopped 9 of 10
+per run (alone: 0; a hand-kept blocklist: 8), at the cost of blocking every genuine customer who used a crew's shop or
+phone.
 
 The repo includes a synthetic M-Pesa-style event stream with an answer key, the agents, a Meko MCP client, a Postgres
 ledger, a scorer that compares shared memory against agents working alone, and a dashboard that replays every decision.
@@ -235,8 +240,8 @@ flowchart LR
 7. After the run, the analyst reviews Meko's Context Gaps (the searches Meko judged empty or weak). It asks each one
    again first. For a gap Meko still lists as open, about a wallet it has confirmed, it teaches Meko a short answer
    (Context Gaps → Teach), then asks again to check that the taught answer now comes back first
-   (`src/lib/engine/teach.ts`). In the published runs every gap was closed by the time it was asked again, so nothing
-   was taught; the Teach path was tested separately (best match 0.21 before, 0.43 after, the taught answer on top).
+   (`src/lib/engine/teach.ts`). In the published runs every gap was closed by the time it was asked again (answered by a
+   confirmed case, though not always the same wallet's), so nothing was taught; the Teach path was tested separately (best match 0.21 before, 0.43 after, the taught answer on top).
 
 The **isolated baseline** is the same four sentinels, the same model and the same pre-filter, but each sentinel decides
 alone from its own channel, with the playbooks pasted into its prompt, no shared memory and no learning.
@@ -246,13 +251,21 @@ alone from its own channel, with the playbooks pasted into its prompt, no shared
 | Part | In Kumbuka | Meko tools |
 |------|------------|-----------|
 | Conversations | each case is a conversation; each decision a turn | `conversation_create`, `conversation_add_message` |
-| Memory | sentinels share signals; the case agent recalls them | `memory_add`, `context_search` |
+| Memory | every sentinel writes its signals to Meko (and to the Postgres ledger, which the other sentinels read); the case agent searches Meko for them | `memory_add`, `context_search` |
 | Learning | confirmed patterns promoted; Context Gaps read back and reviewed (Teach for any still open) | `memory_promote`, `selflearning_shortfalls` (open-source Meko: REST `/datapacks/:id/questions` and `/questions/teach`) |
 | Knowledge | four fraud playbooks in the patterns knowledge base | `knowledgebase_upload_document`, `context_search` |
 | Artifacts | incident report per step-up or block | `artifact_put` |
 | Decision tracing | reasoning, plan, evidence, shown by Meko as a decision trace; token cost per call | `conversation_add_message`, `track_token_usage` (Cloud) |
-| Postgres in the context | ledger facts by SQL next to Meko recall | AMP via `KUMBUKA_PG_URL`, else PGlite |
-| Sharing | six agents, two datapacks | `kumbuka-signals`, `kumbuka-patterns` |
+| Postgres in the context | ledger facts by SQL next to Meko recall | PGlite in the published runs (Meko AMP via `KUMBUKA_PG_URL` is supported but not used in them) |
+| Sharing | five agents write to two shared datapacks; the case agent reads them | `kumbuka-signals`, `kumbuka-patterns` |
+
+**What Postgres does and what Meko does.** Exact matches on shops, phones and mule numbers, and the count of open signals
+across channels, come from Postgres. Meko supplies the lessons, case notes and playbook text the case agent reads and
+cites, and keeps the decision trace. We did not run a Postgres-only ablation, so we cannot say how much Meko recall
+changes decisions beyond the lookup. Open-source Meko returns promoted Collective Memory through `context_search` as
+knowledge-base hits, so in the published runs the case agent saw learned lessons in the same list as the playbooks; the
+dashboard marks which items are learned lessons. The code is written for Meko Cloud as well (`selflearning_shortfalls`,
+`track_token_usage`, AMP), but every published run used open-source Meko and PGlite.
 
 ### The data
 

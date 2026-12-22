@@ -1,1 +1,0 @@
-When the analyst confirms the case, a learning agent records the lesson: the shop, the crew's phone and its mule numbers go into shared memory.

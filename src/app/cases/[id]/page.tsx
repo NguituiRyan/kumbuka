@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CaseStrip, StripLegend } from "@/components/case-strip";
+import { MemoryChain, memoryChains } from "@/components/memory-chain";
 import { DecisionTrace, LearningCard } from "@/components/trace";
 import { ChannelTag, DecisionChip, kes, Outcome, Panel, when } from "@/components/ui";
 import type { CaseRunView, StepView } from "@/lib/runs";
@@ -30,6 +31,15 @@ export default async function CasePage({ params }: PageProps<"/cases/[id]">) {
   const idx = all.findIndex((x) => x.id === c.id);
   const prev = all[idx - 1];
   const next = all[idx + 1];
+  const chain = sv && shared ? memoryChains(sv.decisions, shared.learnings)[0] : undefined;
+  const outcome =
+    c.kind === "attack"
+      ? sv?.score?.stoppedBeforeLoss
+        ? "No money left the wallet."
+        : `${kes(sv?.score?.kesLost ?? 0)} lost.`
+      : sv?.score?.falseBlock
+        ? "A genuine customer was blocked."
+        : "The genuine customer was not blocked.";
 
   return (
     <div className="space-y-12">
@@ -101,6 +111,17 @@ export default async function CasePage({ params }: PageProps<"/cases/[id]">) {
           ))}
         </ol>
       </section>
+
+      {/* ---------- memory chain ---------- */}
+      {chain && (
+        <section>
+          <h2 className="mb-1 text-xl font-semibold">Memory chain: one agent&apos;s lesson, another agent&apos;s decision</h2>
+          <p className="mb-3 text-sm text-muted">
+            In the published shared run. Every id here is in the run file and in Meko.
+          </p>
+          <MemoryChain link={chain} isolated={iv?.decisions ?? []} outcome={outcome} />
+        </section>
+      )}
 
       {/* ---------- memory recalled ---------- */}
       {sv && sv.recalled.length > 0 && (

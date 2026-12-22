@@ -45,7 +45,7 @@ const MEKO_USE: [string, string, string][] = [
   ],
   [
     "Sharing context",
-    "Six agents share two datapacks: signals while a case is open, patterns once it is confirmed. The isolated baseline is the same agents with none of this.",
+    "Five agents write to two shared datapacks (signals while a case is open, patterns once it is confirmed) and the case agent reads them. The isolated baseline is the same agents with none of this.",
     "kumbuka-signals, kumbuka-patterns",
   ],
 ];
@@ -83,8 +83,8 @@ export default function MethodPage() {
           <p className="mt-2 text-sm leading-relaxed text-muted">
             Same events in time order, same model (Claude Haiku 5.5), same four sentinels and the same SQL pre-filter.{" "}
             <em>Isolated</em>: each sentinel decides alone, with the playbooks pasted into its prompt and no memory.{" "}
-            <em>Shared</em>: sentinels share signals in Meko, a case agent decides with Meko search, and confirmed cases are
-            learned.
+            <em>Shared</em>: sentinels write their signals to Meko and to the Postgres ledger, a case agent decides with Meko
+            search, and confirmed cases are learned.
           </p>
         </Panel>
       </section>
@@ -207,7 +207,7 @@ function InsideMeko() {
   if (!fs.existsSync(file)) return null;
   const m = JSON.parse(fs.readFileSync(file, "utf8")) as MekoShots;
   return (
-    <section>
+    <section id="inside-meko">
       <h2 className="mb-1 text-xl font-semibold">Inside Meko: the run as Meko recorded it</h2>
       <p className="mb-4 text-sm text-muted">
         Screenshots of Meko&apos;s own web UI after the published shared run ({m.run}), taken from the open-source Meko it ran

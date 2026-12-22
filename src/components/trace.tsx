@@ -7,6 +7,19 @@ const PACK_LABEL: Record<string, string> = {
   local: "Local stand-in",
 };
 
+const LESSON = /^(CONFIRMED TAKEOVER|FALSE ALARM|ANALYST CLEARANCE)/;
+const LEDGER_SIGNAL = /^\S+ @ \d\d-\d\d \d\d:\d\d \(EV-/;
+
+/** Where a cited item really came from. The run files keep the labels the engine wrote; two of them were too coarse:
+ * open-source Meko returns promoted Collective Memory as knowledge-base hits, so learned lessons were labelled
+ * "playbook", and the wallet's open signals are read from the Postgres ledger (the same text is also in Meko). */
+export function evidenceSource(source: string, text: string): string {
+  const original = text.includes(" | ") ? text.slice(text.indexOf(" | ") + 3) : text;
+  if (source.startsWith("playbook") && LESSON.test(original)) return "learned lesson (Meko Collective Memory, returned as a knowledge hit)";
+  if (source.startsWith("shared signal") && LEDGER_SIGNAL.test(original)) return "shared signal (Postgres ledger; also written to Meko)";
+  return source;
+}
+
 /** The full "why" behind one decision: what it looked up, what it recalled, what it decided, what it wrote down. */
 export function DecisionTrace({ d, open = false }: { d: DecisionRec; open?: boolean }) {
   return (
@@ -59,6 +72,7 @@ export function DecisionTrace({ d, open = false }: { d: DecisionRec; open?: bool
                         <li key={j} className="border-l-2 border-accent/40 pl-2 text-xs text-muted">
                           <span className="text-faint">
                             {h.source}
+                            {LESSON.test(h.text) ? " · learned lesson" : ""}
                             {h.score != null ? ` · ${h.score.toFixed(2)}` : ""}
                             {h.agentId ? ` · ${h.agentId}` : ""}:{" "}
                           </span>
@@ -79,7 +93,7 @@ export function DecisionTrace({ d, open = false }: { d: DecisionRec; open?: bool
               {d.evidence.map((e, i) => (
                 <li key={i} className="text-muted">
                   <span className="mr-1 rounded bg-panel-2 px-1.5 py-0.5 font-mono text-[11px] text-accent">{e.ref}</span>
-                  <span className="text-xs text-faint">{e.source}: </span>
+                  <span className="text-xs text-faint">{evidenceSource(e.source, e.text)}: </span>
                   {clip(e.text, 260)}
                 </li>
               ))}

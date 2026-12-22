@@ -125,13 +125,13 @@ export default function Deck() {
         <div className="grid gap-x-8 gap-y-3 text-sm wide:grid-cols-2">
           {[
             ["Conversations", "each case is a conversation; each decision a turn"],
-            ["Memory", "sentinels share signals in kumbuka-signals"],
+            ["Memory", "sentinels write signals to kumbuka-signals; the case agent searches it"],
             ["Learning", "confirmed patterns promoted to Collective Memory; Context Gaps reviewed by the analyst after each run"],
             ["Knowledge", "fraud playbooks in the patterns knowledge base"],
             ["Artifacts", "an incident report for every step-up or block"],
             ["Decision tracing", "each decision a trace in Meko: search, memories seen, action, reasoning"],
             ["Postgres in the context", "ledger facts by SQL: devices, home town, indicators"],
-            ["Sharing", "six agents, two datapacks; the baseline gets none of it"],
+            ["Sharing", "five agents write to two datapacks, the case agent reads them; the baseline gets none of it"],
           ].map(([a, b]) => (
             <p key={a} className="border-l-2 border-accent/50 pl-3">
               <span className="font-medium text-text">{a}</span>
@@ -149,8 +149,8 @@ export default function Deck() {
         </div>
         <p className="mt-6 max-w-4xl text-muted">
           <span className="text-text">Isolated:</span> each sentinel decides alone, with the playbooks in its prompt.{" "}
-          <span className="text-text">Shared:</span> sentinels share signals in Meko, a case agent decides from Meko search, and
-          confirmed cases are learned. Scored against an answer key the agents never see.
+          <span className="text-text">Shared:</span> sentinels write signals to Meko and the Postgres ledger, a case agent
+          decides from Meko search, and confirmed cases are learned. Scored against an answer key the agents never see.
         </p>
       </Slide>
 
@@ -177,7 +177,7 @@ export default function Deck() {
                     </li>
                     <li>
                       ${r.llm.costUsd.toFixed(r.llm.costUsd < 0.1 ? 3 : 2)} of model calls for the whole run
-                      {i === 0 ? ` · ${recalls} decisions recalled an earlier case` : ""}
+                      {i === 0 ? ` · Meko returned an earlier case to ${recalls} decisions` : ""}
                     </li>
                   </ul>
                 </div>

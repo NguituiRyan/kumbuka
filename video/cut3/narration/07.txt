@@ -1,1 +1,0 @@
-We ran the same fourteen days of synthetic activity three times each way. Both versions stopped all ten attacks every time: the playbooks alone are enough for these. What memory changed was how: ten of eighteen returning-crew attacks blocked outright, against three working alone.

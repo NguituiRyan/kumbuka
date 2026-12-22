@@ -1,1 +1,0 @@
-Then we asked what happens when crews learn the rules. Before running anything, we committed a second test: ten new attacks, each built to slip past every playbook trigger.

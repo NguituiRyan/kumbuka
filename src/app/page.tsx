@@ -3,7 +3,7 @@ import { CaseStrip, StripLegend } from "@/components/case-strip";
 import { kes, NoRuns, Outcome, Panel, SectionTitle, TextLink } from "@/components/ui";
 import type { RunBundle } from "@/lib/engine/bundle";
 import { adaptive } from "@/lib/adaptive";
-import { allRuns, answerKey, caseRunView, caseSteps, dataset, recalledLearnings, returningCrewBlocks, runs } from "@/lib/runs";
+import { allRuns, answerKey, caseRunView, caseSteps, citedLearningCount, dataset, recalledLearnings, returningCrewBlocks, runs } from "@/lib/runs";
 
 function recallCount(run?: RunBundle) {
   if (!run) return 0;
@@ -225,9 +225,9 @@ function Comparison({ shared, isolated, recalls, standIn }: { shared?: RunBundle
       i: isolated?.score ? String(isolated.score.genuineWalletsSteppedUp) : undefined,
     },
     {
-      label: "Decisions that recalled an earlier case",
-      note: "From Meko's shared memory",
-      s: shared ? String(recalls) : undefined,
+      label: "Decisions whose Meko search returned an earlier case",
+      note: "Returned by search · cited as evidence",
+      s: shared ? `${recalls} returned · ${citedLearningCount(shared)} cited` : undefined,
       i: isolated ? "0 (no shared memory)" : undefined,
     },
     {

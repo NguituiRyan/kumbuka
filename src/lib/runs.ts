@@ -122,6 +122,13 @@ function hoursBetween(a: string, b: string) {
 }
 
 /** Which earlier learnings did a decision draw on? A pattern hit that names the learning's memory id or wallet. */
+/** Decisions that cited an earlier confirmed case (or false alarm) as evidence, not just got one back from search. */
+export function citedLearningCount(run: RunBundle | undefined): number {
+  if (!run) return 0;
+  const lesson = /(CONFIRMED TAKEOVER|FALSE ALARM) \(wallet /;
+  return run.decisions.filter((d) => d.evidence.some((e) => lesson.test(e.text))).length;
+}
+
 export function recalledLearnings(run: RunBundle, d: DecisionRec): LearningRec[] {
   const before = run.learnings.filter((l) => l.ts <= d.ts && l.subscriber !== d.subscriber);
   if (!before.length) return [];
