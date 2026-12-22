@@ -114,7 +114,7 @@ export default async function CasePage({ params }: PageProps<"/cases/[id]">) {
 
       {/* ---------- memory chain ---------- */}
       {chain && (
-        <section>
+        <section id="memory-chain">
           <h2 className="mb-1 text-xl font-semibold">Memory chain: one agent&apos;s lesson, another agent&apos;s decision</h2>
           <p className="mb-3 text-sm text-muted">
             In the published shared run. Every id here is in the run file and in Meko.

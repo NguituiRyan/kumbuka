@@ -18,7 +18,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: { default: "Kumbuka: fraud agents that remember the attacker", template: "%s · Kumbuka" },
   description:
-    "Four fraud agents watch the SIM, device, customer-care and money channels of a mobile-money wallet and share one memory in Meko. Every confirmed case becomes a pattern the next agent recalls.",
+    "Four fraud agents watch the SIM, device, customer-care and money channels of a mobile-money wallet and share one memory in Meko. Every confirmed case becomes a lesson the next case can find.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

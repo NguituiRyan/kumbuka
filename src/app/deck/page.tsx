@@ -111,8 +111,8 @@ export default function Deck() {
             the agents share while a case is open.
           </Point>
           <Point title="Across cases">
-            Crews reuse the same dealer shop, the same phone and the same mule numbers. Once one case is confirmed, every agent
-            should recognise that store and that phone the next time. That needs memory that learns.
+            Crews reuse the same dealer shop, the same phone and the same mule numbers. Once one case is confirmed, the next case
+            should recognise that store and that phone. That needs memory that learns.
           </Point>
         </div>
       </Slide>
@@ -131,7 +131,7 @@ export default function Deck() {
             ["Artifacts", "an incident report for every step-up or block"],
             ["Decision tracing", "each decision a trace in Meko: search, memories seen, action, reasoning"],
             ["Postgres in the context", "ledger facts by SQL: devices, home town, indicators"],
-            ["Sharing", "five agents write to two datapacks, the case agent reads them; the baseline gets none of it"],
+            ["Sharing", "the four sentinels and the learning agent write to two datapacks, the case agent reads them; the baseline gets none of it"],
           ].map(([a, b]) => (
             <p key={a} className="border-l-2 border-accent/50 pl-3">
               <span className="font-medium text-text">{a}</span>

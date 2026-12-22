@@ -20,7 +20,7 @@ const MEKO_USE: [string, string, string][] = [
   ],
   [
     "Learning",
-    "After review, the learning agent writes the confirmed pattern and promotes it to Collective Memory, where every agent recalls it. Meko's Context Gaps lists the searches that came back thin. After the run the analyst asks each one again and teaches Meko the answer to any still open about a wallet it has confirmed.",
+    "After review, the learning agent writes the confirmed pattern and promotes it to Collective Memory, where the case agent's searches find it. Meko's Context Gaps lists the searches that came back thin. After the run the analyst asks each one again and teaches Meko the answer to any still open about a wallet it has confirmed.",
     "memory_promote, Context Gaps (selflearning_shortfalls on Cloud; /questions and /questions/teach on open-source Meko)",
   ],
   [
@@ -45,7 +45,7 @@ const MEKO_USE: [string, string, string][] = [
   ],
   [
     "Sharing context",
-    "Five agents write to two shared datapacks (signals while a case is open, patterns once it is confirmed) and the case agent reads them. The isolated baseline is the same agents with none of this.",
+    "The four sentinels and the learning agent write to two shared datapacks (signals while a case is open, patterns once it is confirmed) and the case agent reads them. The isolated baseline is the same agents with none of this.",
     "kumbuka-signals, kumbuka-patterns",
   ],
 ];
@@ -124,7 +124,7 @@ export default function MethodPage() {
             <li>If the wallet is already blocked or on step-up, a money movement is stopped there.</li>
             <li>A cheap SQL pre-filter decides whether the channel&apos;s sentinel needs to look (a new device, a SIM swap away from home, a first payment to a new number after another channel raised a signal).</li>
             <li>The sentinel reads ledger facts, scores the event and, in the shared run, writes a signal to Meko.</li>
-            <li>When signals add up, the case agent searches Meko for the wallet&apos;s open signals, confirmed patterns and playbook rules, then allows, asks for step-up, or blocks, citing its evidence.</li>
+            <li>When signals add up, the case agent searches Meko for signals about the wallet (the search is not filtered by wallet), confirmed patterns and playbook rules, then allows, asks for step-up, or blocks, citing its evidence.</li>
             <li>90 minutes after a step-up or block, a simulated analyst confirms or clears it. A victim whose money left reports it after two hours.</li>
             <li>The learning agent writes the pattern, promotes it to Collective Memory and adds the attacker&apos;s store, device and numbers to the ledger.</li>
           </ol>

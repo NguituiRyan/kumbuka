@@ -6,14 +6,14 @@ An entry to **ContextCon: Remember Everything** (YugabyteDB, on HackerEarth), Ch
 
 A SIM-swap takeover of a mobile-money wallet crosses four channels in under an hour: a SIM swap at a dealer shop, a PIN
 reset through customer care, a login from a new phone, then the money goes. Each channel's fraud check sees one
-harmless-looking step. **Kumbuka** (Swahili for "remember") gives four fraud agents one shared memory in
+harmless-looking step. **Kumbuka** (Swahili for "remember") gives six fraud agents (four channel sentinels, a case agent and a learning agent) one shared memory in
 [Meko](https://mekodata.ai), so the step that looks harmless alone is recognised as the second step of an attack, and every
 confirmed case becomes a lesson the next case can find.
 
-**Result in one line:** Test 1 is a tie on attacks stopped (the playbooks alone catch the textbook attack); in Test 2,
-against crews that dodge the playbooks, the agents built their own blocklist from confirmed cases and stopped 9 of 10
-per run (alone: 0; a hand-kept blocklist: 8), at the cost of blocking every genuine customer who used a crew's shop or
-phone.
+**Result in one line:** against synthetic crews that dodge the playbooks (Test 2), the agents built their own blocklist
+from confirmed cases and stopped 9 of 10 per run (alone: 0; a hand-kept blocklist: 8), at the cost of blocking every
+genuine customer who used a crew's shop or phone. On textbook attacks (Test 1) it is a tie: the playbooks alone catch
+them. One decision traced end to end, Meko memory id and all: [`/cases/A2`](https://kumbuka.rytrix.co.ke/cases/A2#memory-chain).
 
 The repo includes a synthetic M-Pesa-style event stream with an answer key, the agents, a Meko MCP client, a Postgres
 ledger, a scorer that compares shared memory against agents working alone, and a dashboard that replays every decision.
@@ -229,8 +229,8 @@ flowchart LR
 2. A SQL pre-filter decides whether a channel's sentinel needs to look. Most events never reach the model.
 3. The sentinel reads ledger facts (known devices, home town, usual payments, devices seen on other wallets), scores the
    event with Claude, and in the shared run writes a signal to Meko.
-4. When signals add up, the case agent searches Meko for the wallet's open signals, confirmed patterns and playbook
-   rules, then allows, asks for step-up, or blocks, citing its evidence by reference. The decision, reasoning and plan
+4. When signals add up, the case agent searches Meko for signals about the wallet (the search is not filtered by
+   wallet, so other wallets' signals come back too), confirmed patterns and playbook rules, then allows, asks for step-up, or blocks, citing its evidence by reference. The decision, reasoning and plan
    are logged to the case's Meko conversation, which Meko's UI shows as a decision trace; non-allow decisions save an
    incident report as a Meko artifact.
 5. 90 minutes after a step-up or block, a simulated analyst confirms or clears it from the answer key. A victim whose money
@@ -241,7 +241,7 @@ flowchart LR
    again first. For a gap Meko still lists as open, about a wallet it has confirmed, it teaches Meko a short answer
    (Context Gaps → Teach), then asks again to check that the taught answer now comes back first
    (`src/lib/engine/teach.ts`). In the published runs every gap was closed by the time it was asked again (answered by a
-   confirmed case, though not always the same wallet's), so nothing was taught; the Teach path was tested separately (best match 0.21 before, 0.43 after, the taught answer on top).
+   confirmed case, though not always the same wallet's), so nothing was taught. The Teach call itself was tried once outside the published runs; that test's output is not published.
 
 The **isolated baseline** is the same four sentinels, the same model and the same pre-filter, but each sentinel decides
 alone from its own channel, with the playbooks pasted into its prompt, no shared memory and no learning.
@@ -257,7 +257,7 @@ alone from its own channel, with the playbooks pasted into its prompt, no shared
 | Artifacts | incident report per step-up or block | `artifact_put` |
 | Decision tracing | reasoning, plan, evidence, shown by Meko as a decision trace; token cost per call | `conversation_add_message`, `track_token_usage` (Cloud) |
 | Postgres in the context | ledger facts by SQL next to Meko recall | PGlite in the published runs (Meko AMP via `KUMBUKA_PG_URL` is supported but not used in them) |
-| Sharing | five agents write to two shared datapacks; the case agent reads them | `kumbuka-signals`, `kumbuka-patterns` |
+| Sharing | the four sentinels and the learning agent write to two shared datapacks; the case agent reads them | `kumbuka-signals`, `kumbuka-patterns` |
 
 **What Postgres does and what Meko does.** Exact matches on shops, phones and mule numbers, and the count of open signals
 across channels, come from Postgres. Meko supplies the lessons, case notes and playbook text the case agent reads and

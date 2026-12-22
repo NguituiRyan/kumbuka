@@ -60,7 +60,7 @@ export default function MemoryPage() {
         <section>
           <h2 className="mb-1 text-xl font-semibold">Collective Memory, in the order it was learned</h2>
           <p className="mb-4 text-sm text-muted">
-            Each lesson is written by the learning agent once a case is confirmed, then promoted so every agent can recall it.
+            Each lesson is written by the learning agent once a case is confirmed, then promoted to Collective Memory, where the case agent's searches find it.
           </p>
           <div className="space-y-3">
             {shared.learnings.map((l) => {

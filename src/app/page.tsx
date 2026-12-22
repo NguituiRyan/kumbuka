@@ -30,8 +30,8 @@ export default function Home() {
           A SIM-swap takeover of a mobile-money wallet crosses four channels in under an hour: a SIM swap at a dealer shop, a
           PIN reset through customer care, a login from a new phone, then the money goes. Each channel&apos;s fraud check
           sees one harmless-looking step. <strong className="font-medium text-text">Kumbuka</strong> (Swahili for
-          &ldquo;remember&rdquo;) gives four agents one shared memory in Meko, so the step that looks harmless alone is
-          recognised as the second step of an attack, and every confirmed case becomes a pattern the next agent recalls.
+          &ldquo;remember&rdquo;) gives its fraud agents (four channel sentinels, a case agent and a learning agent) one shared memory in Meko, so the step that looks harmless alone is
+          recognised as the second step of an attack, and every confirmed case becomes a lesson the next case can find.
         </p>
         <p className="mt-4 text-sm text-faint">
           Why it matters: about KES 491.6 million was lost to SIM-swap fraud in Kenya in 2025, up 327% (INTERPOL African
@@ -51,14 +51,20 @@ export default function Home() {
       {/* ---------------- results ---------------- */}
       <section>
         <SectionTitle kicker="Results" title="Shared memory against agents working alone">
+          Two tests on synthetic wallets, each designed before it was run, three runs per mode. Both modes use the same model
+          and the same agents; only the memory differs. <TextLink href="/method">How the tests work</TextLink>
+        </SectionTitle>
+        <AdaptiveCallout />
+        <p className="mt-8 text-xs font-medium uppercase tracking-[0.14em] text-faint">
+          Test 1 · ten attacks the playbooks describe: a tie on attacks stopped
+        </p>
+        <p className="mb-4 mt-2 max-w-3xl text-sm leading-relaxed text-muted">
           The same {ds.events.length.toLocaleString()} events from {ds.subscribers.length} synthetic wallets over 14 days, with{" "}
           {attacks.length} planted attacks ({kes(atRisk)} at stake) and {benign.length} genuine customers whose activity looks
-          like an attack. Both runs use the same model and the same four agents; only the memory differs.{" "}
-          <TextLink href="/method">How the test works</TextLink>
-        </SectionTitle>
+          like an attack.
+        </p>
         {shared || isolated ? <Comparison shared={shared} isolated={isolated} recalls={recallCount(shared)} standIn={standIn} /> : <NoRuns />}
         {!standIn && <Repeats />}
-        <AdaptiveCallout />
       </section>
 
       {/* ---------------- attacks ---------------- */}
@@ -151,11 +157,11 @@ export default function Home() {
 
       {/* ---------------- how ---------------- */}
       <section>
-        <SectionTitle kicker="How it works" title="Four agents, one memory, a loop that learns" />
+        <SectionTitle kicker="How it works" title="Four channels, one memory, a loop that learns" />
         <div className="grid gap-3 md:grid-cols-4">
           {[
             ["1 · Watch", "Four sentinels each watch one channel (SIM, device, care, money) and query the Postgres ledger for facts: known devices, home town, usual payments, devices seen on other wallets."],
-            ["2 · Share", "Anything suspicious is written to Meko memory in a shared datapack, so the money agent sees what the SIM agent saw an hour ago."],
+            ["2 · Share", "Anything suspicious is written to a shared Meko datapack and to the Postgres ledger, so the money agent sees (from the ledger) what the SIM agent saw an hour ago, and the case agent finds it in Meko."],
             ["3 · Decide", "The case agent searches the shared signals, the confirmed patterns and the playbooks in Meko, then allows, asks for step-up, or blocks. Its reasoning is saved as a decision trace and an incident report."],
             ["4 · Learn", "When an analyst confirms a case (or a victim reports a loss), the learning agent writes the pattern, promotes it to Meko's Collective Memory and adds the attacker's store, device and numbers to the ledger."],
           ].map(([t, d]) => (
@@ -290,20 +296,42 @@ function Comparison({ shared, isolated, recalls, standIn }: { shared?: RunBundle
 function AdaptiveCallout() {
   const t2 = adaptive();
   if (!t2) return null;
+  const s = t2.summary.totals.shared;
+  const i = t2.summary.totals.isolated;
+  const attacks = t2.summary.blocklist.cases.filter((c) => c.group === "returning" || c.group === "new-crew");
+  const perRun = t2.summary.blocklist.stopped;
+  const planted = attacks.length;
   return (
-    <Link
-      href="/adaptive"
-      className="mt-4 block rounded-xl border border-accent/30 bg-accent/5 px-4 py-4 hover:bg-accent/10 sm:px-5"
-    >
+    <div className="mb-2 rounded-xl border border-accent/30 bg-accent/5 px-4 py-4 sm:px-5">
       <p className="text-xs font-medium uppercase tracking-[0.14em] text-accent">Test 2 · crews that dodge the playbooks</p>
       {t2.standIn && <p className="mt-1 text-xs font-medium text-warning">⚠ Wiring test: rule stand-ins, not a result</p>}
-      <p className="mt-2 text-sm leading-relaxed text-text">{t2.summary.verdict}</p>
-      <p className="mt-2 text-sm leading-relaxed text-muted">
-        The agents alone are a floor by construction here. The comparison that matters is a hand-kept blocklist: Kumbuka&apos;s
-        agents rebuilt it from the cases they handled.
+      <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        {[
+          ["Kumbuka", `${s.p2Stopped} of ${s.p2Attacks}`, `${s.p2Stopped / s.runs} of ${s.p2Attacks / s.runs} in every run`],
+          ["A hand-kept blocklist", `${perRun} of ${planted} per run`, "the ids from confirmed cases; the yardstick"],
+          ["The same agents alone", `${i.p2Stopped} of ${i.p2Attacks}`, "a floor by construction"],
+        ].map(([who, n, note]) => (
+          <div key={who}>
+            <p className="text-xs text-faint">{who}</p>
+            <p className="text-2xl font-semibold tracking-tight text-text">{n}</p>
+            <p className="text-xs text-muted">{note}</p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-sm leading-relaxed text-muted">
+        Kumbuka&apos;s agents built that blocklist themselves from the cases they handled, and caught one new crew in every
+        run that no blocklist can match. The cost: genuine customers who used a crew&apos;s shop, phone or number were blocked{" "}
+        {s.touchBlocked} of {s.touch} times (alone: {i.touchBlocked}).
       </p>
-      <p className="mt-2 text-sm text-accent">See every case and the hand-kept blocklist →</p>
-    </Link>
+      <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        <Link href="/adaptive" className="text-accent hover:underline">
+          Every case and the blocklist →
+        </Link>
+        <Link href="/cases/A2#memory-chain" className="text-accent hover:underline">
+          One decision traced, memory id and all →
+        </Link>
+      </p>
+    </div>
   );
 }
 
