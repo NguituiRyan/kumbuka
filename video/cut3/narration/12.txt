@@ -1,0 +1,1 @@
+So we wrote a fix, and committed its test before running it. When the analyst clears a wallet, Kumbuka now closes that case's signals, marks its memories closed in Meko, and records the shop as hers, for her wallet only.
