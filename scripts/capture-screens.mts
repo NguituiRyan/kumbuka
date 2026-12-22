@@ -95,6 +95,26 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    name: "adaptive",
+    path: "/adaptive",
+    anchors: {
+      top: "css:main h1",
+      setup: "How the crews dodge",
+      verdict: "The pre-registered verdict",
+      results: "Shared memory, agents alone, and the blocklist",
+      rstop: "css:main table tbody tr:nth-child(1)",
+      rreturn: "css:main table tbody tr:nth-child(3)",
+      rnew: "css:main table tbody tr:nth-child(4)",
+      rtouch: "css:main table tbody tr:nth-child(6)",
+      rmimic: "css:main table tbody tr:nth-child(7)",
+      grid: "Each run's first action",
+      greturn: "css:main table:has(tbody ~ tbody) > tbody:nth-of-type(1)",
+      gnew: "css:main table:has(tbody ~ tbody) > tbody:nth-of-type(2)",
+      gtouch: "css:main table:has(tbody ~ tbody) > tbody:nth-of-type(3)",
+      gmimic: "css:main table:has(tbody ~ tbody) > tbody:nth-of-type(4)",
+    },
+  },
+  {
     name: "method",
     path: "/method",
     anchors: {

@@ -2,7 +2,7 @@
   <style>
     #root { position: absolute; inset: 0; background: #0f1115; overflow: hidden; }
     #b06-cam { position: absolute; left: 0; top: 0; width: 1920px; transform-origin: 0 0; }
-    #b06-img { display: block; width: 1920px; height: 4679px; }
+    #b06-img { display: block; width: 1920px; height: 4725px; }
     .hl { position: absolute; border: 4px solid #c4b5fd; border-radius: 16px; box-shadow: 0 0 0 9999px rgba(15, 17, 21, 0.45); }
     .label { position: absolute; right: 56px; top: 44px; padding: 9px 16px; border-radius: 999px; background: rgba(15, 17, 21, 0.9);
       border: 1px solid #2a2f3a; color: #e8eaef; font: 500 30px/1 Inter, sans-serif; letter-spacing: 0.01em; }
@@ -15,23 +15,28 @@
     .sub { margin-top: 24px; color: #9aa3b2; font: 400 38px/1.3 Inter, sans-serif; }
   </style>
   <div id="root" data-composition-id="b06" data-width="1920" data-height="1080">
-    <div id="b06-shot" class="clip" data-start="0" data-duration="19.99" data-track-index="1" data-layout-allow-overflow>
+    <div id="b06-shot" class="clip" data-start="0" data-duration="16.07" data-track-index="1" data-layout-allow-overflow>
       <div id="b06-cam">
         <img id="b06-img" src="assets/screens/method.png" alt="" />
-        <div id="b06-hl1" class="hl" style="left:394px;top:3875px;width:1132px;height:313px;opacity:0" data-layout-ignore></div>
+        <div id="b06-hl1" class="hl" style="left:394px;top:1378px;width:1132px;height:639px;opacity:0" data-layout-ignore></div>
+        <div id="b06-hl2" class="hl" style="left:394px;top:2005px;width:572px;height:454px;opacity:0" data-layout-ignore></div>
       </div>
     </div>
-<div id="b06-labelclip" class="clip" data-start="0.2" data-duration="19.79" data-track-index="2"><div id="b06-label" class="label">kumbuka <b>/method</b></div></div>
+<div id="b06-labelclip" class="clip" data-start="0.2" data-duration="15.87" data-track-index="2"><div id="b06-label" class="label">kumbuka <b>/method · Inside Meko</b></div></div>
   </div>
   <script>
     const tl = gsap.timeline({ paused: true });
-    tl.set("#b06-cam", { x: -384, y: -657.6, scale: 1.4 }, 0);
+    tl.set("#b06-cam", { x: -288, y: -1585.2, scale: 1.3 }, 0);
     tl.fromTo("#b06-cam", { opacity: 0.35, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power2.out" }, 0);
-    tl.to("#b06-cam", { y: -798.02, duration: 10.03, ease: "sine.inOut" }, 0.25);
-    tl.to("#b06-cam", { x: -480, y: -5453.5, scale: 1.5, duration: 1.2, ease: "power2.inOut" }, 10.28);
-    tl.to("#b06-cam", { y: -5569.84, duration: 8.31, ease: "sine.inOut" }, 11.48);
-    tl.fromTo("#b06-hl1", { opacity: 0, scale: 1.04 }, { opacity: 1, scale: 1, duration: 0.35, ease: "power3.out" }, 11.42);
-    tl.to("#b06-cam", { opacity: 0, filter: "blur(8px)", duration: 0.16, ease: "power2.in" }, 19.82);
+    tl.to("#b06-cam", { y: -1646.1, duration: 4.35, ease: "sine.inOut" }, 0.25);
+    tl.to("#b06-cam", { x: -576, y: -2107.2, scale: 1.6, duration: 1.4, ease: "power2.inOut" }, 4.6);
+    tl.to("#b06-cam", { y: -2185.18, duration: 5.57, ease: "sine.inOut" }, 6);
+    tl.to("#b06-cam", { x: -480, y: -2828.5, scale: 1.5, duration: 1.3, ease: "power2.inOut" }, 11.57);
+    tl.to("#b06-cam", { y: -2870.5, duration: 3, ease: "sine.inOut" }, 12.87);
+    tl.fromTo("#b06-hl1", { opacity: 0, scale: 1.04 }, { opacity: 1, scale: 1, duration: 0.35, ease: "power3.out" }, 5.51);
+    tl.to("#b06-hl1", { opacity: 0, duration: 0.2, ease: "power2.in" }, 11.27);
+    tl.fromTo("#b06-hl2", { opacity: 0, scale: 1.04 }, { opacity: 1, scale: 1, duration: 0.35, ease: "power3.out" }, 12.48);
+    tl.to("#b06-cam", { opacity: 0, filter: "blur(8px)", duration: 0.16, ease: "power2.in" }, 15.9);
     window.__timelines["b06"] = tl;
   </script>
 </template>

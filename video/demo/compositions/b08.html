@@ -1,0 +1,43 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #0f1115; overflow: hidden; }
+    #b08-cam { position: absolute; left: 0; top: 0; width: 1920px; transform-origin: 0 0; }
+    #b08-img { display: block; width: 1920px; height: 5346px; }
+    .hl { position: absolute; border: 4px solid #c4b5fd; border-radius: 16px; box-shadow: 0 0 0 9999px rgba(15, 17, 21, 0.45); }
+    .label { position: absolute; right: 56px; top: 44px; padding: 9px 16px; border-radius: 999px; background: rgba(15, 17, 21, 0.9);
+      border: 1px solid #2a2f3a; color: #e8eaef; font: 500 30px/1 Inter, sans-serif; letter-spacing: 0.01em; }
+    .label b { color: #c4b5fd; font-weight: 700; }
+    .dim { position: absolute; inset: 0; background: rgba(15, 17, 21, 0.82); }
+    .card { position: absolute; left: 160px; right: 160px; top: 300px; padding: 56px 64px; border-radius: 28px; background: rgba(15, 17, 21, 0.92);
+      border: 1px solid #2a2f3a; }
+    .kicker { color: #c4b5fd; font: 700 30px/1.2 Inter, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; }
+    .title { margin-top: 20px; color: #e8eaef; font: 700 84px/1.05 Inter, sans-serif; letter-spacing: -0.02em; }
+    .sub { margin-top: 24px; color: #9aa3b2; font: 400 38px/1.3 Inter, sans-serif; }
+  </style>
+  <div id="root" data-composition-id="b08" data-width="1920" data-height="1080">
+    <div id="b08-shot" class="clip" data-start="0" data-duration="8.16" data-track-index="1" data-layout-allow-overflow>
+      <div id="b08-cam">
+        <img id="b08-img" src="assets/screens/home.png" alt="" />
+
+      </div>
+    </div>
+
+    <div id="b08-cardclip" class="clip" data-start="0.35" data-duration="7.81" data-track-index="3">
+    <div id="b08-dim" class="dim"></div>
+    <div id="b08-card" class="card">
+      <p id="b08-card-kicker" class="kicker">ContextCon · Challenge 3</p>
+      <h1 id="b08-card-title" class="title">Kumbuka</h1>
+      <p id="b08-card-sub" class="sub">Fraud agents that remember the attacker. Built by Rytrix, Nairobi · rytrix.co.ke</p>
+    </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.set("#b08-cam", { x: -480, y: -7.5, scale: 1.5 }, 0);
+    tl.fromTo("#b08-cam", { opacity: 0.35, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power2.out" }, 0);
+    tl.to("#b08-cam", { y: -115.44, duration: 7.71, ease: "sine.inOut" }, 0.25);
+    tl.fromTo("#b08-card", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power3.out" }, 0.35);
+    tl.fromTo("#b08-dim", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.inOut" }, 0.25);
+    window.__timelines["b08"] = tl;
+  </script>
+</template>
