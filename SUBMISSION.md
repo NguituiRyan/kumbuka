@@ -136,13 +136,13 @@ Next.js 16, TypeScript, Tailwind CSS 4, Vercel, HyperFrames with Kokoro TTS (vid
 
 ## Video URL (under 5 minutes)
 
-**Cut 2 (22 Dec 2026), to upload:** `video/demo/renders/kumbuka-demo-upload.mp4` (3:42, 1280x720, H.264 + AAC, 9.5 MB,
+**Cut 2 (in the entry):** https://youtu.be/LU_bhoJ4lb4 (Public on the Nguitui channel, 22 Dec 2026). File: `video/demo/renders/kumbuka-demo-upload.mp4` (3:42, 1280x720, H.264 + AAC, 9.5 MB,
 for HackerEarth's 10 MB cap); full quality `video/demo/renders/kumbuka-demo.mp4` (1920x1080, 30 fps). Both kept out of
 the repo. It adds a Test 2 beat (2:15–2:58) and a revised limits line. Script: `video/SCRIPT.md`. Narration: local
 Kokoro voice `af_heart`.
 
 Cut 1 (Test 1 only): https://youtu.be/-hgZmXNpRFE (Public on the Nguitui channel, 22 Dec 2026). Its files are kept as
-`kumbuka-demo-v1.mp4` and `kumbuka-demo-upload-v1.mp4` (2:59). Replace the link here once cut 2 is on YouTube.
+`kumbuka-demo-v1.mp4` and `kumbuka-demo-upload-v1.mp4` (2:59).
 
 Suggested YouTube title: "Kumbuka: fraud agents that remember the attacker (ContextCon, Challenge 3)". Description:
 "Four AI fraud agents share one memory in Meko to catch SIM-swap takeovers of mobile-money wallets. Live demo:
