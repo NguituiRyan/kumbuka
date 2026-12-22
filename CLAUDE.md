@@ -8,8 +8,10 @@ Submission drafts: `SUBMISSION.md`. Rule research, idea notes and Ryan's to-dos 
 git-ignored: `FACTS.md`, `IDEAS.md`, `CHECKLIST.md`).
 
 ## Stack
-Next.js 16 (App Router, Cache Components) + Tailwind 4 dashboard; engine in TypeScript run with tsx; Meko Cloud over MCP
-(`src/lib/meko/client.ts`); Claude Haiku 5.5 via AI SDK 7; Postgres ledger (AMP via `KUMBUKA_PG_URL`, else PGlite).
+Next.js 16 (App Router, Cache Components) + Tailwind 4 dashboard; engine in TypeScript run with tsx; open-source Meko
+1.20261215.0, run locally in WSL, over MCP (`src/lib/meko/client.ts`); Claude Haiku 5.5 via AI SDK 7; Postgres ledger on
+PGlite (any Postgres via `KUMBUKA_PG_URL`). Every published run used open-source Meko and PGlite; Ryan decided on
+22 Dec not to use Meko Cloud, so nothing may promise or hint at a Cloud run.
 
 ## Commands
 - `npm run dev` / `npm run build`: the dashboard (static; reads `public/runs`, `data/`, `knowledge/`).
