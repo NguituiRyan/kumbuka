@@ -242,7 +242,7 @@ function ResultsTable({ s, standIn, summaryUrl }: { s: AdaptiveSummary; standIn:
     },
     {
       label: "Stops that came from the confirmed-infrastructure lookup",
-      note: "Stores, phones and numbers the agents confirmed themselves. Below: how many needed the id fix.",
+      note: "Shops, phones and numbers the learning agent recorded from cases the analyst confirmed. Below: how many needed the id fix.",
       s: (
         <>
           {of(S.stoppedViaIndicator, S.p2Stopped)}
@@ -671,7 +671,8 @@ function Findings({ t2 }: { t2: Adaptive }) {
     <>
       <strong className="font-medium text-text">Stops.</strong> Written down before running: isolated 0 or 1 of 10 per run,
       shared about 8 of 10. Per run on average, shared memory stopped {avg(S.p2Stopped, S.runs)} of {perRun} and the agents
-      alone {avg(I.p2Stopped, I.runs)} of {perRun}.{" "}
+      alone {avg(I.p2Stopped, I.runs)} of {perRun}. The agents alone are a floor by construction: every dodge sits just past
+      a threshold they check, so the blocklist is the comparison that matters.{" "}
       {s.pairs.length < 3
         ? `Only ${plural(s.pairs.length, "pair")} of runs so far, so the pre-registered verdict is not decided.`
         : s.pairs.every((p) => p.shared > p.isolated)
@@ -688,7 +689,7 @@ function Findings({ t2 }: { t2: Adaptive }) {
       <>
         <strong className="font-medium text-text">Learning.</strong>{" "}
         {S.p2Stopped
-          ? `${S.stoppedViaIndicator} of shared memory's ${S.p2Stopped} stops came from looking up stores, phones and numbers the agents had confirmed themselves; ${S.stoppedNeedingFix} of those needed the id fix. `
+          ? `${S.stoppedViaIndicator} of shared memory's ${S.p2Stopped} stops came from looking up shops, phones and numbers the learning agent had recorded from confirmed cases: the agents rebuilt the analyst's blocklist themselves. ${S.stoppedNeedingFix} of those stops needed the id fix. `
           : "Shared memory stopped no adaptive attack. "}
         On returning crews, shared memory stopped {avg(S.returningStopped, S.runs)} of {perRunReturning} per run on
         average; the hand-kept blocklist stops {blReturning.filter((c) => c.stopped).length}.{" "}
@@ -704,7 +705,8 @@ function Findings({ t2 }: { t2: Adaptive }) {
     <>
       <strong className="font-medium text-text">New crews.</strong> N1 and N2 reuse nothing, so no lookup can catch them.
       Stopped: shared {of(S.newCrewStopped, S.newCrew)}, isolated {of(I.newCrewStopped, I.newCrew)}, blocklist{" "}
-      {of(blNewStopped, blNew.length)} each time.{" "}
+      {of(blNewStopped, blNew.length)} each time. The same cross-channel signals held {of(S.mimicHurt, S.mimic)} genuine
+      look-alikes.{" "}
       {S.newCrewStopped > blNewStopped
         ? `Here shared memory went beyond the blocklist${blNewStopped === 0 ? ", which has nothing to match" : ""}.`
         : S.newCrewStopped === 0 && I.newCrewStopped === 0
@@ -731,12 +733,13 @@ function Findings({ t2 }: { t2: Adaptive }) {
     shows.push(
       <>
         <strong className="font-medium text-text">After the runs (not pre-registered).</strong> Reading the shared runs, we
-        added two checks. The analyst&apos;s &ldquo;false alarm&rdquo; did not stop the lookup: across the {S.runs} shared
-        runs, {S.genuineActedOnAfterClearance} times a cleared genuine customer was stepped up or blocked again, because the
-        shop, phone or number they used stays confirmed. And the simulation has no unblock step in either mode, so{" "}
-        {S.genuineStillHeldAtEnd} of {S.genuinePlanted} planted genuine wallets were still held on day 28 with shared memory,{" "}
-        {I.genuineStillHeldAtEnd ?? 0} of {I.genuinePlanted ?? S.genuinePlanted} with the agents alone. Kumbuka learns what to
-        block, not who to let through: a per-customer exception after a cleared case is the missing piece.
+        added two checks. The analyst&apos;s &ldquo;false alarm&rdquo; reopens the wallet but leaves the wrongful case&apos;s
+        shared risk signals open, so on the customer&apos;s next ordinary payment or login a sentinel escalates again:{" "}
+        {S.genuineActedOnAfterClearance} times across the {S.runs} shared runs, none of them through the lookup. Nothing
+        reviews a wallet a second time, so {S.genuineStillHeldAtEnd} of {S.genuinePlanted} planted genuine wallets were still
+        held on day 28 with shared memory; the agents alone, which never flagged them, held{" "}
+        {I.genuineStillHeldAtEnd ?? 0}. Kumbuka learns what to block, not who to let through: closing a cleared case&apos;s
+        signals and remembering the exception is the missing piece.
       </>,
     );
   }
@@ -785,6 +788,15 @@ function Findings({ t2 }: { t2: Adaptive }) {
               The agents working alone are a floor. The blocklist is the real comparison. It only flags: it has no step-up or
               block of its own, so it has no KES figure.
             </li>
+            <li>
+              Sharing and learning are not separated: the agents alone have no memory of their own and get no analyst
+              feedback, and every lookup stop is an exact match one channel could make from its own memory.
+            </li>
+            <li>
+              Attempts on a held wallet are still logged, so the learner saw each crew&apos;s phone and mule numbers after
+              the wallet was frozen. R5 to R8 depend on that; R1 to R4 match on the dealer shop, seen at the swap itself.
+            </li>
+            <li>Eight of the ten attacks reuse an exact id. Real crews change SIMs, phones and numbers more often.</li>
             <li>Three runs per mode is a small sample, and the model is not deterministic.</li>
             <li>The analyst is simulated and always right.</li>
           </ul>

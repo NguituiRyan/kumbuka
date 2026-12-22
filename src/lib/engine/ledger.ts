@@ -1,9 +1,9 @@
 /**
  * The event ledger: Postgres that sits inside the context.
  *
- * In the recorded runs this is the datapack's own serverless Postgres (Meko AMP), reached with
+ * On Meko Cloud this can be the datapack's own serverless Postgres (Meko AMP), reached with
  * KUMBUKA_PG_URL. Without one it falls back to PGlite (real Postgres compiled to WebAssembly, in
- * process), so the code path and the SQL are identical.
+ * process), so the code path and the SQL are identical. The published runs used PGlite.
  *
  * Events are inserted as the replay reaches them, so an agent can never see the future.
  */

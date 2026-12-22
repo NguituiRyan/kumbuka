@@ -74,17 +74,20 @@ customers, ten of whom use a crew's shop, phone or mule number. Same agents, sam
 published at `/adaptive`:
 - Adaptive attacks stopped before money left: shared 27 of 30, isolated 0 of 30 (9 against 0 in every pair)
 - Money lost to them: KES 43,200 with shared memory, KES 386,400 alone
-- Returning crews (eight per run): shared 24 of 24, all through the shops, phones and numbers the agents had confirmed
-  themselves; a hand-kept blocklist of those ids stops the same eight
+- Returning crews (eight per run): shared 24 of 24, all through the shops, phones and numbers the learning agent had
+  recorded from confirmed cases; a hand-kept blocklist of those ids stops the same eight. The agents rebuilt the
+  analyst's blocklist themselves
 - New crews that reuse nothing (two per run): shared 3 of 6 (N1 in every run, from risk signals shared across channels,
-  which no blocklist can match; N2 got through every time); isolated 0 of 6
+  which no blocklist can match, though the same signals held two genuine look-alikes in every run; N2 got through every
+  time); isolated 0 of 6
 - The cost: genuine customers who used a crew's shop, phone or number were blocked 30 of 30 times with shared memory and
   0 alone (a blocklist flags all ten too); genuine look-alikes were held 6 of 9 times against 0
 - All six 28-day runs: USD 0.65 in model calls; 1,549 Meko calls, none failed
 
-Shared memory turned Test 1's tie into the difference between catching these crews and missing all of them. The price is
-a blocklist's price: it blocks whoever shares a shop or phone with a crew, and the analyst's "false alarm" does not yet
-stick.
+The agents working alone are a floor by construction (every dodge sits just past a threshold they check; we predicted
+0–1 stops), so the real comparison is the blocklist: Kumbuka's agents built it themselves from the cases they handled,
+and added one new crew it cannot match. The price is a blocklist's price: it blocks whoever shares a shop or phone with a
+crew, and the analyst's "false alarm" reopens the wallet but leaves the shared signals open, so it is held again.
 
 **Use of Meko.** Every part of the context has a job:
 - *Conversations*: each case is a Meko conversation; every decision is a turn with its reasoning and plan.
@@ -116,8 +119,9 @@ On this test the playbooks alone also catch every attack, and shared memory aske
 earlier pair, run before a fix to how the learning agent words its lessons, is not counted (there the isolated agents
 lost KES 31,000 on A6); its files are in `public/runs/earlier/`. Test 2's crews were designed by us, knowing the
 playbooks and what the engine looks up; exact reuse is what a hand-kept blocklist catches too; and Kumbuka learns what to
-block, not who to let through, so a cleared genuine customer is blocked again. The method and Test 2 pages state all of
-this plainly.
+block, not who to let through, so a cleared genuine customer is held again. In Test 2 the agents alone get no memory or
+analyst of their own, so sharing and learning are not separated, and the crews' phones and mule numbers were seen on
+wallets already held. `TEST-2-DESIGN.md`, the method and Test 2 pages state all of this plainly.
 
 ## Short summary (if the form has a short field; under 300 characters)
 

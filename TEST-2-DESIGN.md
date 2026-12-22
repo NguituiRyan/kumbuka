@@ -241,9 +241,32 @@ first two weeks (a step-up after money had left); shared memory stopped A1–A10
 Two checks were added to the scorer after reading the runs. They are labelled as post hoc in `summary.json`
 (`postHoc`, and the `genuine…` totals) and on the page, and they change nothing above:
 
-- **Clearance does not stick.** When the analyst marks a genuine customer a false alarm, the shop, phone or number they
-  used stays confirmed, so the lookup fires again: 28 times across the three shared runs. Kumbuka learns what to block,
-  not who to let through.
-- **Nothing is unblocked.** The simulation has no unblock step in either mode, so 31 of 39 planted genuine wallets were
-  still held on day 28 with shared memory (0 of 39 with the agents alone). Three of the 30 wrongful touch blocks depended
-  on the id fix (G12 in runs 1 and 3, G11 in run 3).
+- **Clearance does not stick.** When the analyst marks a genuine customer a false alarm, the wallet is reopened, but the
+  shared risk signals from the wrongful case stay open. On the customer's next ordinary payment or login a sentinel
+  escalates again on those signals: 28 times across the three shared runs (none of them through the
+  confirmed-infrastructure lookup; four of them on look-alikes with no link to any crew). Nothing reviews a wallet a
+  second time, so 31 of 39 planted genuine wallets were still held on day 28 with shared memory. The agents alone, which
+  never flagged them, held none. Kumbuka learns what to block, not who to let through: closing a cleared case's signals
+  and remembering the exception is the missing piece. Three of the 30 wrongful touch blocks depended on the id fix (G12 in
+  runs 1 and 3, G11 in run 3).
+
+*Corrected the same day, after an independent review of the results:* an earlier version of the bullet above said the
+lookup fired again on cleared customers and that the simulation has no unblock step in either mode. Both were wrong: the
+re-holds came from open shared signals, and in shared mode the analyst does reopen the wallet. The same review asked for
+these disclosures, which we accept:
+
+- **The agents alone are a floor by construction.** Every dodge sits just past a threshold the engine checks (KES 5,000,
+  a 20-minute fan-out window, a 14-day phone window), and we predicted 0–1 stops. 0 of 30 is the design working, not a
+  finding. The informative comparison is the hand-kept blocklist.
+- **Sharing and learning are not separated.** The agents alone have no memory of their own and get no analyst feedback
+  (reviews run only in shared mode). Every lookup stop is an exact match one channel could make from its own memory, so
+  Test 2 shows the value of learning from confirmed cases, not of sharing in particular. Only N1 needed signals shared
+  across channels, and the same signals held look-alikes G4 and G6 in every run: three attacks caught for six genuine
+  customers held.
+- **Attempts on a held wallet are still logged.** The replay is fixed, so a crew keeps going after the wallet is
+  frozen: its phone tries to log in and its transfers are attempted and refused. Every phone and mule number the learner
+  recorded from the first two weeks was first seen that way, on a wallet already held. Four of the eight returning crews
+  (R5–R8, 12 of the 24 lookup stops) depend on it; R1–R4 match on the dealer shop, seen at the swap itself.
+- **Eight of ten attacks reuse an exact id.** Real crews change SIMs, phones and numbers more often than ours do.
+- **The analyst confirms, the agents record.** "Confirmed" stores, phones and numbers were confirmed by the simulated
+  analyst from the answer key; the learning agent pulled the ids out of each confirmed case.

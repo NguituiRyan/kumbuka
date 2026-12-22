@@ -323,7 +323,7 @@ function Test2Slide() {
   const blAttacks = bl.cases.filter((c) => c.group === "returning" || c.group === "new-crew");
   const blTouch = bl.cases.filter((c) => c.group === "touch");
   return (
-    <Slide n={8} kicker="Test 2 · pre-registered" title="When the crews dodge every playbook rule, memory is the difference">
+    <Slide n={8} kicker="Test 2 · pre-registered" title="When the crews dodge the playbooks, the agents rebuild the blocklist themselves">
       <div className="grid gap-4 wide:grid-cols-3">
         <div className="rounded-xl border border-accent/50 bg-accent/5 p-5">
           <p className="text-sm font-medium text-accent">Kumbuka (shared memory) · {S.runs} runs</p>
@@ -333,10 +333,13 @@ function Test2Slide() {
           <ul className="mt-4 space-y-1.5 text-sm text-muted">
             <li>{kes(S.p2KesLost)} lost of {kes(S.p2KesAtRisk)}</li>
             <li>
-              Returning crews {S.returningStopped} of {S.returning}, {S.stoppedViaIndicator} via shops, phones and numbers it
-              confirmed itself
+              Returning crews {S.returningStopped} of {S.returning}, all via shops, phones and numbers learned from confirmed
+              cases
             </li>
-            <li>New crews that reuse nothing: {S.newCrewStopped} of {S.newCrew}, from signals shared across channels</li>
+            <li>
+              New crews that reuse nothing: {S.newCrewStopped} of {S.newCrew}, from signals shared across channels (which also
+              held {S.mimicHurt} of {S.mimic} look-alikes)
+            </li>
           </ul>
         </div>
         <div className="rounded-xl border border-line bg-panel-2 p-5">
@@ -346,7 +349,7 @@ function Test2Slide() {
           </p>
           <ul className="mt-4 space-y-1.5 text-sm text-muted">
             <li>{kes(I.p2KesLost)} lost of {kes(I.p2KesAtRisk)}</li>
-            <li>Same agents, same model, playbooks in every prompt: no channel sees anything the rules call risky</li>
+            <li>A floor by construction: every dodge sits just past a threshold they check (we predicted 0–1)</li>
           </ul>
         </div>
         <div className="rounded-xl border border-line bg-panel-2 p-5">
@@ -365,7 +368,7 @@ function Test2Slide() {
         phone or number were blocked {S.touchBlocked} of {S.touch} times with shared memory, {I.touchBlocked} alone (the
         blocklist flags {bl.touchFlagged} of {blTouch.length}); look-alikes held {S.mimicHurt} of {S.mimic} against{" "}
         {I.mimicHurt}. Design, data and scoring committed before any scored run (b5eecb6). Synthetic crews we designed
-        knowing the playbooks.
+        knowing the playbooks; the agents alone get no memory of their own, so this shows learning, not sharing alone.
       </p>
     </Slide>
   );

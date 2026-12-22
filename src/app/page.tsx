@@ -298,6 +298,10 @@ function AdaptiveCallout() {
       <p className="text-xs font-medium uppercase tracking-[0.14em] text-accent">Test 2 · crews that dodge the playbooks</p>
       {t2.standIn && <p className="mt-1 text-xs font-medium text-warning">⚠ Wiring test: rule stand-ins, not a result</p>}
       <p className="mt-2 text-sm leading-relaxed text-text">{t2.summary.verdict}</p>
+      <p className="mt-2 text-sm leading-relaxed text-muted">
+        The agents alone are a floor by construction here. The comparison that matters is a hand-kept blocklist: Kumbuka&apos;s
+        agents rebuilt it from the cases they handled.
+      </p>
       <p className="mt-2 text-sm text-accent">See every case and the hand-kept blocklist →</p>
     </Link>
   );

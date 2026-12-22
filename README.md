@@ -52,16 +52,19 @@ demonstration, not a powered evaluation.
 two more weeks to the same data with ten attacks that dodge every playbook trigger (a SIM swap in the victim's own town
 with selfie KYC, the PIN reset hours later, every payment under KES 5,000, a known phone brought back just outside the
 14-day window) and thirteen genuine customers, ten of whom use a crew's shop, phone or mule number. Same agents, same
-model, three runs per mode, all published. The agents working alone stopped **0 of 30** (KES 386,400 lost). Kumbuka
-stopped **27 of 30** (KES 43,200 lost), more in every pair. 24 of those stops came from looking up the shops, phones and
-mule numbers the agents had confirmed themselves in the first two weeks: all eight returning crews in every run, the same
-eight a hand-kept blocklist of those ids would stop. The other three were a new crew that reused nothing (N1), caught in
-every run from risk signals shared across channels, which no blocklist can match; the second new crew (N2) got through
-every time. The cost is the blocklist's cost: every genuine customer who touched crew infrastructure was blocked in every
-run (30 of 30; the agents alone blocked none), two of three genuine look-alikes were held for verification in every run,
-and, as we found after the runs, the analyst's "false alarm" did not stop the lookup from firing on them again. We
-designed the crews knowing the playbooks: this shows the agents build and use the blocklist themselves, not that they beat
-a careful analyst.
+model, three runs per mode, all published. **The agents rebuilt the analyst's blocklist themselves:** every returning
+crew in every run (24 of 24) was stopped by looking up the shops, phones and mule numbers the learning agent had recorded
+from the first two weeks' confirmed cases, the same eight per run a hand-kept blocklist of those ids stops. Kumbuka
+stopped 27 of 30 in all (KES 43,200 lost); the agents working alone stopped 0 of 30 (KES 386,400 lost), which is a floor
+by construction: every dodge sits just past a threshold they check, and we predicted 0–1. The other three stops were a
+new crew that reused nothing (N1), caught in every run from risk signals shared across channels, which no blocklist can
+match; the same signals held two of three genuine look-alikes (G4, G6) in every run, and the second new crew (N2) got
+through every time. The cost is the blocklist's cost: every genuine customer who touched crew infrastructure was blocked
+in every run (30 of 30; the agents alone blocked none). As we found after the runs, the analyst's "false alarm" reopens
+the wallet but leaves the shared signals open, so the sentinels hold it again. We designed the crews knowing the
+playbooks, the agents alone get no memory or analyst of their own (so sharing and learning are not separated), and the
+crews' phones and mule numbers were seen on wallets already held: this shows the agents build and use the blocklist
+themselves, not that they beat a careful analyst. `TEST-2-DESIGN.md` lists every caveat.
 
 ### Run the dashboard locally (no keys)
 
@@ -281,9 +284,11 @@ new number). Names, numbers, stores and paybills are invented and phone numbers 
 - Ten attacks is a demonstration, not a statistically powered evaluation. Model output varies from run to run.
 - Test 2's crews were designed by us, knowing the playbooks and what the engine looks up. Exact reuse is what a hand-kept
   blocklist catches too.
-- Kumbuka learns what to block, not who to let through: a genuine customer cleared by the analyst is blocked again by
-  the same lookup, and nothing is ever unblocked in the simulation. A per-customer exception after a cleared case is the
-  missing piece.
+- Kumbuka learns what to block, not who to let through: when the analyst clears a genuine customer the wallet reopens,
+  but the case's shared signals stay open and the sentinels hold it again. Closing a cleared case's signals and
+  remembering the exception is the missing piece.
+- In Test 2 the agents alone are a floor by construction, they get no memory or analyst of their own (so sharing and
+  learning are not separated), and the crews' phones and mule numbers were seen on wallets already held.
 - A real deployment needs live feeds from the operator's SIM, device, care and payment systems, and the right to act on them.
 
 ---
