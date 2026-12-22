@@ -141,7 +141,7 @@ export default function Deck() {
         </div>
       </Slide>
 
-      <Slide n={6} kicker="Test 1" title="Same events, same model, same agents. Only the memory differs.">
+      <Slide n={6} kicker="Test 1" title="Same events, same model, same channel agents. Kumbuka adds the memory.">
         <div className="grid gap-4 wide:grid-cols-3">
           <Fact big={ds.events.length.toLocaleString()} label={`events from ${ds.subscribers.length} synthetic wallets over 14 days`} />
           <Fact big={`${attacks.length} attacks`} label={`${kes(atRisk)} at stake; crews reuse stores, phones and numbers`} />

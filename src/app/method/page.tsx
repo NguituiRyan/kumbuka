@@ -45,7 +45,7 @@ const MEKO_USE: [string, string, string][] = [
   ],
   [
     "Sharing context",
-    "The four sentinels and the learning agent write to two shared datapacks (signals while a case is open, patterns once it is confirmed) and the case agent reads them. The isolated baseline is the same agents with none of this.",
+    "The four sentinels and the learning agent write to two shared datapacks (signals while a case is open, patterns once it is confirmed) and the case agent reads them. The isolated baseline is the four sentinels alone, each with its own signals and the playbooks.",
     "kumbuka-signals, kumbuka-patterns",
   ],
 ];

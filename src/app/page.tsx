@@ -52,7 +52,7 @@ export default function Home() {
       <section>
         <SectionTitle kicker="Results" title="Shared memory against agents working alone">
           Two tests on synthetic wallets, each designed before it was run, three runs per mode. Both modes use the same model
-          and the same agents; only the memory differs. <TextLink href="/method">How the tests work</TextLink>
+          and the same four channel agents; Kumbuka adds shared memory, a case agent and the learning loop. <TextLink href="/method">How the tests work</TextLink>
         </SectionTitle>
         <AdaptiveCallout />
         <p className="mt-8 text-xs font-medium uppercase tracking-[0.14em] text-faint">
@@ -309,7 +309,7 @@ function AdaptiveCallout() {
         {[
           ["Kumbuka", `${s.p2Stopped} of ${s.p2Attacks}`, `${s.p2Stopped / s.runs} of ${s.p2Attacks / s.runs} in every run`],
           ["A hand-kept blocklist", `${perRun} of ${planted} per run`, "the ids from confirmed cases; the yardstick"],
-          ["The same agents alone", `${i.p2Stopped} of ${i.p2Attacks}`, "a floor by construction"],
+          ["The channel agents alone", `${i.p2Stopped} of ${i.p2Attacks}`, "a floor by construction"],
         ].map(([who, n, note]) => (
           <div key={who}>
             <p className="text-xs text-faint">{who}</p>
@@ -319,8 +319,8 @@ function AdaptiveCallout() {
         ))}
       </div>
       <p className="mt-3 text-sm leading-relaxed text-muted">
-        Kumbuka&apos;s agents built that blocklist themselves from the cases they handled, and caught one new crew in every
-        run that no blocklist can match. The cost: genuine customers who used a crew&apos;s shop, phone or number were blocked{" "}
+        Kumbuka&apos;s agents learned enough of those ids from the cases they handled to stop the same eight, and stopped
+        one new crew in every run that the blocklist misses. The cost: genuine customers who used a crew&apos;s shop, phone or number were blocked{" "}
         {s.touchBlocked} of {s.touch} times (alone: {i.touchBlocked}).
       </p>
       <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">

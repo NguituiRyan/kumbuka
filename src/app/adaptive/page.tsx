@@ -46,7 +46,7 @@ export default function AdaptivePage() {
         <div className="mt-5 space-y-4 leading-relaxed text-muted sm:text-lg">
           <p>
             In Test 1 the playbooks alone were enough: every attack did something they describe. Real crews learn the rules.
-            In Test 2 they do. Ten new attacks dodge every playbook trigger, so agents working alone should stop almost none
+            In Test 2 they do. Ten new attacks are built around the checks the agents alone run, so agents working alone should stop almost none
             of them: no single channel sees anything the playbooks call risky.
           </p>
           <p>Test 2 asks three questions:</p>
@@ -110,7 +110,7 @@ export default function AdaptivePage() {
             <Panel className="border-accent/40 p-4">
               <p className="font-medium text-accent">Shared memory</p>
               <p className="mt-1 text-sm leading-relaxed text-muted">
-                The same agents share risk signals across channels in Meko. When the analyst confirms a case, its stores,
+                The four channel agents share risk signals across channels, and a case agent searches Meko. When the analyst confirms a case, its stores,
                 phones and mule numbers go into a table the pre-filter looks up on every event.
               </p>
             </Panel>
@@ -692,7 +692,7 @@ function Findings({ t2 }: { t2: Adaptive }) {
       <>
         <strong className="font-medium text-text">Learning.</strong>{" "}
         {S.p2Stopped
-          ? `${S.stoppedViaIndicator} of shared memory's ${S.p2Stopped} stops came from looking up shops, phones and numbers the learning agent had recorded from confirmed cases: the agents rebuilt the analyst's blocklist themselves. ${S.stoppedNeedingFix} of those stops needed the id fix. `
+          ? `${S.stoppedViaIndicator} of shared memory's ${S.p2Stopped} stops came from looking up shops, phones and numbers the learning agent had recorded from confirmed cases: the same eight per run a hand-kept blocklist of those ids stops. ${S.stoppedNeedingFix} of those stops needed the id fix. `
           : "Shared memory stopped no adaptive attack. "}
         On returning crews, shared memory stopped {avg(S.returningStopped, S.runs)} of {perRunReturning} per run on
         average; the hand-kept blocklist stops {blReturning.filter((c) => c.stopped).length}.{" "}

@@ -71,7 +71,7 @@ export function MemoryChain({ link, isolated, outcome }: { link: ChainLink; isol
       body: (
         <>
           Asked to decide ({d.trigger}). Its <code className="text-xs">context_search</code> on kumbuka-patterns
-          returned {l.id} (as a knowledge hit{link.score != null ? `, score ${link.score.toFixed(2)}` : ""}).
+          returned {l.id} (as a knowledge hit{link.score != null ? `, score ${link.score.toFixed(3)}` : ""}).
         </>
       ),
     },

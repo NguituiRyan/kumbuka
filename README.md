@@ -25,8 +25,8 @@ ledger, a scorer that compares shared memory against agents working alone, and a
 1. **Results page** (`/`): the shared-memory run against the isolated agents on the same 1,874 events. The attack strips
    show, for each of the ten attacks, the step where the agents first acted (▼) and whether the attacker's payments were
    stopped (✓) or went through (✕).
-2. **Test 2** (`/adaptive`): ten more attacks by crews that dodge every playbook trigger, pre-registered before any
-   scored run. The verdict, every case in all six runs, and a hand-kept blocklist to compare against.
+2. **Test 2** (`/adaptive`): ten more attacks by crews built to slip past the playbooks' checks, pre-registered before
+   any scored run. The verdict, every case in all six runs, and a hand-kept blocklist to compare against.
 3. **A case page**, for example `/cases/A2`, where the crew from attack 1 comes back to the same dealer shop: every step
    of the attack, both runs side by side (a block citing attack 1 against a hold for verification), and the full
    decision trace.
@@ -38,8 +38,8 @@ ledger, a scorer that compares shared memory against agents working alone, and a
 5. **Method** (`/method`): how the test works, which part of Meko does what, the limits, and **Inside Meko**: screenshots
    of Meko's own web UI after the published run (the datapacks, a decision trace, Collective Memory, the incident reports,
    the Context Gaps after the analyst's review), so nothing rests on Kumbuka's dashboard alone.
-6. **Every run** (`/`, under the results): the test was run three times per mode with the same code, data and model. The
-   published pair was fixed as run 1 before any result was seen.
+6. **Every run** (`/`, under the results): the test was run three times per mode with the same code, data and model, and every
+   run is published.
 
 **The published runs** (`public/runs/`, Claude Haiku 5.5 against open-source Meko 1.20261215.0, 21 Dec 2026, each mode
 run three times): with and without shared memory, every run stopped all 10 attacks before any money moved (KES 304,450
@@ -54,16 +54,16 @@ demonstration, not a powered evaluation.
 **Test 2: crews that dodge the playbooks** (`/adaptive`; design, data and scoring committed in
 [`b5eecb6`](https://github.com/NguituiRyan/kumbuka/commit/b5eecb6) before any scored run, see
 [`TEST-2-DESIGN.md`](TEST-2-DESIGN.md)). Test 1 left an obvious question: what if the crews learn the rules? Test 2 adds
-two more weeks to the same data with ten attacks that dodge every playbook trigger (a SIM swap in the victim's own town
-with selfie KYC, the PIN reset hours later, every payment under KES 5,000, a known phone brought back just outside the
-14-day window) and thirteen genuine customers, ten of whom use a crew's shop, phone or mule number. Same agents, same
-model, three runs per mode, all published. **The agents rebuilt the analyst's blocklist themselves:** every returning
+two more weeks to the same data with ten attacks designed around the checks the agents alone run (where used, a SIM
+swap in the victim's own town with selfie KYC, the PIN reset hours later; every payment under KES 5,000; a known phone
+brought back just outside the 14-day window) and thirteen genuine customers, ten of whom use a crew's shop, phone or mule number. Same model, three
+runs per mode, all published. **The agents learned the ids a hand-kept blocklist uses:** every returning
 crew in every run (24 of 24) was stopped by looking up the shops, phones and mule numbers the learning agent had recorded
 from the first two weeks' confirmed cases, the same eight per run a hand-kept blocklist of those ids stops. Kumbuka
 stopped 27 of 30 in all (KES 43,200 lost); the agents working alone stopped 0 of 30 (KES 386,400 lost), which is a floor
-by construction: every dodge sits just past a threshold they check, and we predicted 0–1. The other three stops were a
-new crew that reused nothing (N1), caught in every run from risk signals shared across channels, which no blocklist can
-match; the same signals held two of three genuine look-alikes (G4, G6) in every run, and the second new crew (N2) got
+by construction: we built the attacks around their checks, and we predicted 0–1. The other three stops were a
+new crew that reused nothing (N1), caught in every run from its SIM swap, care PIN reset and first-time payment, which the
+blocklist misses (its reasoning counted the care call and the reset as two resets in all three runs); similar signals held two of three genuine look-alikes (G4, G6) in every run, and the second new crew (N2) got
 through every time. The cost is the blocklist's cost: every genuine customer who touched crew infrastructure was blocked
 in every run (30 of 30; the agents alone blocked none). As we found after the runs, the analyst's "false alarm" reopens
 the wallet but leaves the shared signals open, so the sentinels hold it again. We designed the crews knowing the
