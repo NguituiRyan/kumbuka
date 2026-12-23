@@ -113,3 +113,16 @@ than" and counted 28. Counted this way, Test 2 had 31 of 36 cleared.
   such case.
 - It cannot reduce the first wrongful hold. The touch customers are still blocked once.
 - Three runs is a small sample, and the model is not deterministic.
+
+## Changes before any scored run
+
+- **23 Dec 2026, 03:05 EAT: new date.** The runs did not start on Wed 23 Dec. Another project was using the shared
+  laptop, and free memory moved between about 0.4 and 2.8 GB. A free wiring check ran from 02:47 to 02:54. It used
+  the stand-in rules instead of the model, so it is not a result and is not published, and none of its 420 Meko calls
+  failed. By the time it finished it was past the 02:50 cutoff and under 1 GB was free. No scored run was started and
+  nothing was spent. The three scored runs move to **Thu 24 Dec 2026, 15:00 to 17:30 Nairobi**, with the laptop to
+  themselves; the second choice is Sun 27 Dec from 22:00. Nothing else above changes, including the rule of at least
+  3 GB free before the runs start.
+- **23 Dec 2026, 03:05 EAT: a correction to the run script.** The night script checked for 2 GB free before starting,
+  not the 3 GB written above. It never let a scored run start, so no run was made under the lower figure. From now on
+  the script checks for 3 GB before the first run, and still for 1.5 GB before each later one.
